@@ -75,6 +75,7 @@ is on a file. See [KEYBINDINGS.md](KEYBINDINGS.md).
 | `A` / `esc` | Select all / clear the selection |
 | `J` / `K` | Next / previous category |
 | `o` | Reveal the focused item in the file manager |
+| `ctrl+o` | Show the focused item in the Explorer tab |
 | `d` / `delete` | Delete selected items |
 
 With `ui.nerd_fonts` enabled, rows also show file or folder glyphs. A

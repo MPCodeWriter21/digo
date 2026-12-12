@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ctrl+o` in the Overview, Duplicate finder, and Temp files tabs shows the
+  focused file, directory, or directory copy in the Explorer tab. The Explorer
+  opens the parent directory, clears filters and search, dismisses transient
+  popups, and puts the cursor on the item. The action is configurable as
+  `reveal_in_explorer` in each screen's key table.
 - The Explorer previews the entry under the cursor in a right-side panel: `p`
   toggles it and `ctrl+p` focuses it. Text files are truncated at the panel
   edge by default, with optional word wrap and gutter line numbers, and the

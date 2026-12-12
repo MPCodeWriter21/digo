@@ -113,6 +113,7 @@ func (t TempFinder) Bindings() []HelpBinding {
 		{Keys: HelpKeys(keys, "temp", "select_all", "clear"), Description: "all / clear"},
 		{Keys: HelpKeys(keys, "temp", "next_group", "previous_group"), Description: "next / prev"},
 		{Keys: HelpKeys(keys, "temp", "reveal", "info"), Description: "reveal / file info"},
+		{Keys: HelpKeys(keys, "temp", "reveal_in_explorer"), Description: "show in the Explorer"},
 		{Keys: HelpKeys(keys, "temp", "rename", "move", "undo"), Description: "batch rename / move / undo last batch"},
 		{Keys: HelpKeys(keys, "temp", "delete"), Description: "delete selected"},
 	}
@@ -275,6 +276,8 @@ func (t TempFinder) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		return t.copySelected()
 	case "o":
 		return t.revealFocused()
+	case "ctrl+o":
+		return t.showInExplorer()
 	case "i":
 		return t.openInfo()
 	case "J":
@@ -353,6 +356,19 @@ func (t TempFinder) revealFocused() (Screen, tea.Cmd) {
 	t.state.err = nil
 	t.state.status = "Revealed " + path + " in the file manager."
 	return t, nil
+}
+
+// showInExplorer hands the focused item to the Explorer tab.
+func (t TempFinder) showInExplorer() (Screen, tea.Cmd) {
+	state := t.state
+	path, ok := state.focusedPath()
+	if !ok {
+		state.status = "Focus an item to show in the Explorer."
+		return t, nil
+	}
+	state.err = nil
+	state.status = "Opening " + path + " in the Explorer."
+	return t, revealInExplorerCommand(path)
 }
 
 func (t TempFinder) startScan() tea.Cmd {
@@ -1042,7 +1058,7 @@ func (s *tempState) footerText() string {
 		return "Deletion is in progress..."
 	}
 	selected, bytes := s.selectionTotals()
-	hints := "enter/s scan  j/k move  space select  y copy  J/K cat  o reveal  d delete"
+	hints := "enter/s scan  j/k move  space select  y copy  J/K cat  o reveal  ctrl+o explorer  d delete"
 	if len(s.rows) > 0 {
 		hints += fmt.Sprintf("  selected: %d (%s)", selected, humanBytes(bytes))
 	}

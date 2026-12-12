@@ -79,9 +79,9 @@ Action names by screen:
 | --- | --- |
 | `global` | `next_screen`, `previous_screen`, `help`, `quit` |
 | `explorer` | `move_down`, `move_up`, `first`, `last`, `open`, `enter_dir`, `parent`, `select`, `select_all`, `invert`, `clear`, `filter`, `find_name`, `find_content`, `jump`, `sizes`, `copy_path`, `copy_selected`, `reveal`, `analysis`, `overview`, `delete`, `rename`, `move`, `undo`, `rename_file`, `new_folder`, `new_file`, `edit`, `info`, `preview`, `preview_focus`, `copy_files`, `cut_files`, `paste`, `history_back`, `history_forward`, `home`, `hidden`, `sort`, `reverse`, `refresh`, `extend_up`, `extend_down`, `extend_home`, `extend_end`, `terminal`, `terminal_focus`, `terminal_switch`, `terminal_minimize`, `terminal_close`, `terminal_split` |
-| `overview` | `scan`, `cancel`, `refresh`, `activate`, `move_down`, `move_up`, `first`, `last` |
-| `duplicates` | `scan`, `cancel`, `min_size`, `rules`, `scope`, `select_one_copy`, `select_all_but_newest`, `move_down`, `move_up`, `first`, `last`, `select`, `select_all`, `clear`, `copy_path`, `copy_selected`, `reveal`, `info`, `next_group`, `previous_group`, `delete`, `rename`, `move`, `undo` |
-| `temp` | `scan`, `cancel`, `move_down`, `move_up`, `first`, `last`, `select`, `select_all`, `clear`, `copy_path`, `copy_selected`, `reveal`, `info`, `next_group`, `previous_group`, `delete`, `rename`, `move`, `undo` |
+| `overview` | `scan`, `cancel`, `refresh`, `activate`, `reveal_in_explorer`, `move_down`, `move_up`, `first`, `last` |
+| `duplicates` | `scan`, `cancel`, `min_size`, `rules`, `scope`, `select_one_copy`, `select_all_but_newest`, `move_down`, `move_up`, `first`, `last`, `select`, `select_all`, `clear`, `copy_path`, `copy_selected`, `reveal`, `reveal_in_explorer`, `info`, `next_group`, `previous_group`, `delete`, `rename`, `move`, `undo` |
+| `temp` | `scan`, `cancel`, `move_down`, `move_up`, `first`, `last`, `select`, `select_all`, `clear`, `copy_path`, `copy_selected`, `reveal`, `reveal_in_explorer`, `info`, `next_group`, `previous_group`, `delete`, `rename`, `move`, `undo` |
 | `stats` | `scan`, `cancel`, `toggle_tree`, `sort_by`, `move_down`, `move_up`, `first`, `last` |
 | `settings` | `move_down`, `move_up`, `first`, `last`, `activate`, `toggle`, `decrease`, `increase`, `save`, `defaults`, `revert`, `edit_file` |
 | `system` | `refresh`, `move_down`, `move_up`, `first`, `last`, `page_down`, `page_up` |
@@ -159,6 +159,7 @@ scan immediately. `O` skips the menu and starts the overview directly.
 | `enter` | Start the analysis, or open the focused section link |
 | `s` / `r` | Start or rerun the analysis |
 | `c` | Cancel the running analysis |
+| `ctrl+o` | Show the focused file or directory in the Explorer |
 | `j` / `k` | Move down / up |
 | `g` / `G` | First / last row |
 
@@ -183,6 +184,7 @@ info panel. See [OVERVIEW.md](OVERVIEW.md).
 | `A` / `esc` | Select all exact groups / clear the selection (fuzzy groups are skipped) |
 | `J` / `K` | Next / previous group |
 | `o` / `i` | Reveal the focused file / open file info |
+| `ctrl+o` | Show the focused file or directory copy in the Explorer |
 | `n` / `v` | Batch rename / move selected files, or the focused group |
 | `u` | Undo the last batch rename or move |
 | `d` / `delete` | Delete selected files |
@@ -225,6 +227,7 @@ The rule editor keys are fixed:
 | `A` / `esc` | Select all / clear the selection |
 | `J` / `K` | Next / previous category |
 | `o` / `i` | Reveal the focused item / open file info |
+| `ctrl+o` | Show the focused item in the Explorer |
 | `n` / `v` | Batch rename / move selected items, or the focused category |
 | `u` | Undo the last batch rename or move |
 | `d` / `delete` | Delete selected items |
@@ -312,6 +315,12 @@ packages.
 `o` reveals the focused entry in the desktop file manager: Explorer selects the
 entry on Windows, `open -R` on macOS, and `xdg-open` opens the parent directory
 on Linux.
+
+`ctrl+o` in the Overview, Duplicate finder, and Temp files tabs switches to the
+Explorer tab instead. The Explorer opens the item's parent directory, clears any
+filter or search, and puts the cursor on the item. In the Duplicate finder a
+directory group reveals the focused copy root. The binding is configurable as
+`reveal_in_explorer` in each screen's key table.
 
 ## File info
 

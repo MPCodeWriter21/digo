@@ -1,6 +1,6 @@
 # Reveal an analysis selection in the Explorer tab
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: ui, explorer, analysis
 

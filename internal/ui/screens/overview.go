@@ -120,6 +120,7 @@ func (s OverviewScreen) Bindings() []HelpBinding {
 		{Keys: HelpKeys(keys, "overview", "cancel"), Description: "cancel scan"},
 		{Keys: HelpKeys(keys, "overview", "refresh"), Description: "rerun the analysis"},
 		{Keys: HelpKeys(keys, "overview", "activate"), Description: "open section or file info"},
+		{Keys: HelpKeys(keys, "overview", "reveal_in_explorer"), Description: "show the focused row in the Explorer"},
 		{Keys: HelpKeys(keys, "overview", "move_down", "move_up"), Description: "move down / up"},
 		{Keys: HelpKeys(keys, "overview", "first", "last"), Description: "first / last"},
 	}
@@ -204,6 +205,8 @@ func (s OverviewScreen) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 			return s, s.startScan()
 		}
 		return s, s.activate()
+	case "ctrl+o":
+		return s, s.showInExplorer()
 	case "s":
 		if state.running {
 			state.status = "An analysis is already running. Press c to cancel it."
@@ -288,6 +291,23 @@ func analysisRequestCommand(target ID, root string) tea.Cmd {
 	return func() tea.Msg {
 		return AnalysisRequest{Target: target, Root: root}
 	}
+}
+
+// showInExplorer hands the path behind the focused row to the Explorer tab.
+func (s OverviewScreen) showInExplorer() tea.Cmd {
+	state := s.state
+	if state.cursor < 0 || state.cursor >= len(state.lines) {
+		state.status = "Focus a file or directory to show in the Explorer."
+		return nil
+	}
+	path := state.lines[state.cursor].path
+	if path == "" {
+		state.status = "This row has no file or directory to show."
+		return nil
+	}
+	state.err = nil
+	state.status = "Opening " + path + " in the Explorer."
+	return revealInExplorerCommand(path)
 }
 
 func (s *overviewState) move(delta int) {
@@ -532,7 +552,7 @@ func (s OverviewScreen) View(styles theme.Styles, width, height int) string {
 	}
 
 	footer := styles.Muted.Render(truncatePlain(
-		"enter/s scan or open  r rescan  c cancel  j/k move  ? help", width))
+		"enter/s scan or open  ctrl+o explorer  r rescan  c cancel  j/k move  ? help", width))
 	bodyHeight := height - len(top) - 1
 	if bodyHeight < 1 {
 		bodyHeight = 1

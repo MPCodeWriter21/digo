@@ -51,6 +51,26 @@ type KeyCapturer interface {
 	CapturesAllKeys() bool
 }
 
+// RevealInExplorer asks the router to switch to the Explorer tab and put the
+// cursor on Path.
+type RevealInExplorer struct {
+	Path string
+}
+
+// ExplorerLocator is implemented by the Explorer so an analysis tab can hand a
+// selected path to it.
+type ExplorerLocator interface {
+	Locate(path string) (Screen, tea.Cmd)
+}
+
+// revealInExplorerCommand builds the message that switches to the Explorer and
+// focuses path.
+func revealInExplorerCommand(path string) tea.Cmd {
+	return func() tea.Msg {
+		return RevealInExplorer{Path: path}
+	}
+}
+
 var catalog = []Descriptor{
 	{
 		ID:          Explorer,

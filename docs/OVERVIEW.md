@@ -32,6 +32,7 @@ The number of rows in the type, largest-file, and special-directory sections is
 | `s` | Start or rerun the analysis |
 | `r` | Rerun the analysis |
 | `c` | Cancel the running analysis |
+| `ctrl+o` | Show the focused file or special directory in the Explorer |
 | `j` / `k` | Move down / up |
 | `g` / `G` | First / last row |
 

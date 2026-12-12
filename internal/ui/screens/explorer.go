@@ -850,6 +850,50 @@ func (s *explorerState) focusEntry(path string) {
 	}
 }
 
+// Locate implements ExplorerLocator. It dismisses transient Explorer UI, opens
+// the parent directory of path, and puts the cursor on the entry so another tab
+// can hand a selected path over.
+func (e FileExplorer) Locate(path string) (Screen, tea.Cmd) {
+	state := e.state
+	target := strings.TrimSpace(path)
+	if target == "" {
+		state.status = "Nothing to show in the Explorer."
+		return e, nil
+	}
+	target = filepath.Clean(target)
+	if _, err := os.Stat(target); err != nil {
+		state.err = err
+		state.status = "Cannot show " + target + " in the Explorer: " + err.Error()
+		return e, nil
+	}
+
+	state.menu = nil
+	state.dialog = nil
+	state.rename = nil
+	state.moveBox = nil
+	state.pasteBox = nil
+	state.info = nil
+	state.filter = ""
+	state.cancelSearch()
+	state.search.active = false
+	state.search.running = false
+	state.search.results = nil
+	state.search.searchErr = nil
+	state.search.prompt = promptNone
+	state.preview.focused = false
+	if state.term != nil {
+		state.term.focused = false
+		state.term.switcher = false
+		state.term.confirmClose = false
+	}
+	state.err = nil
+
+	parent := filepath.Dir(target)
+	command := state.navigate(parent, target)
+	state.status = "Showing " + target + " in the Explorer."
+	return e, command
+}
+
 func (s *explorerState) refresh() tea.Cmd {
 	// An explicit reload is the way to pick up size changes.
 	s.cancelSizes()

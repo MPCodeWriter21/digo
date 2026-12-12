@@ -171,6 +171,7 @@ func (d DuplicateFinder) Bindings() []HelpBinding {
 		{Keys: HelpKeys(keys, "duplicates", "select_all", "clear"), Description: "all / clear"},
 		{Keys: HelpKeys(keys, "duplicates", "next_group", "previous_group"), Description: "next / prev"},
 		{Keys: HelpKeys(keys, "duplicates", "reveal", "info"), Description: "reveal / file info"},
+		{Keys: HelpKeys(keys, "duplicates", "reveal_in_explorer"), Description: "show in the Explorer"},
 		{Keys: HelpKeys(keys, "duplicates", "rename", "move", "undo"), Description: "batch rename / move / undo last batch"},
 		{Keys: HelpKeys(keys, "duplicates", "delete"), Description: "delete selected"},
 		{Keys: HelpKeys(keys, "duplicates", "rules"), Description: "edit duplicate rules"},
@@ -361,6 +362,8 @@ func (d DuplicateFinder) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		return d.copySelected()
 	case "o":
 		return d.revealFocused()
+	case "ctrl+o":
+		return d.showInExplorer()
 	case "i":
 		return d.openInfo()
 	case "J":
@@ -493,6 +496,26 @@ func (d DuplicateFinder) revealFocused() (Screen, tea.Cmd) {
 	d.state.err = nil
 	d.state.status = "Revealed " + path + " in the file manager."
 	return d, nil
+}
+
+// showInExplorer hands the focused file or directory copy to the Explorer tab.
+func (d DuplicateFinder) showInExplorer() (Screen, tea.Cmd) {
+	state := d.state
+	path, ok := state.focusedPath()
+	if !ok && len(state.rows) > 0 && state.cursor >= 0 && state.cursor < len(state.rows) {
+		row := state.rows[state.cursor]
+		if copyEntry, _, found := state.directoryCopy(row); found {
+			path = copyEntry.Path
+			ok = true
+		}
+	}
+	if !ok {
+		state.status = "Focus a file or directory copy to show in the Explorer."
+		return d, nil
+	}
+	state.err = nil
+	state.status = "Opening " + path + " in the Explorer."
+	return d, revealInExplorerCommand(path)
 }
 
 func (d DuplicateFinder) openDeleteDialog() (Screen, tea.Cmd) {
@@ -1655,7 +1678,7 @@ func (s *duplicateState) footerText() string {
 		return "Deletion in progress..."
 	}
 	selected, bytes := s.selectionTotals()
-	hints := "enter/s scan  j/k move  space select  y copy  o reveal  d delete  T scope  R rules  D/N dir copies"
+	hints := "enter/s scan  j/k move  space select  y copy  o reveal  ctrl+o explorer  d delete  T scope  R rules  D/N dir copies"
 	if len(s.rows) > 0 {
 		hints += fmt.Sprintf("  selected: %d (%s)", selected, humanBytes(bytes))
 	}

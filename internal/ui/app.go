@@ -196,6 +196,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m.updateAll(msg)
 	}
+	if request, ok := msg.(screens.RevealInExplorer); ok {
+		return m.revealInExplorer(request)
+	}
 	if request, ok := msg.(screens.AnalysisRequest); ok {
 		return m.startAnalysis(request)
 	}
@@ -377,6 +380,32 @@ func (m Model) startAnalysis(request screens.AnalysisRequest) (tea.Model, tea.Cm
 	}
 	next, cmd := runner.Analyze(request.Root)
 	m.screens[request.Target] = next
+	return m, cmd
+}
+
+// revealInExplorer switches to the Explorer tab and focuses the requested path.
+func (m Model) revealInExplorer(request screens.RevealInExplorer) (tea.Model, tea.Cmd) {
+	index := -1
+	for position, descriptor := range m.catalog {
+		if descriptor.ID == screens.Explorer {
+			index = position
+			break
+		}
+	}
+	if index < 0 {
+		return m, nil
+	}
+	screen, ok := m.screens[screens.Explorer]
+	if !ok {
+		return m, nil
+	}
+	locator, ok := screen.(screens.ExplorerLocator)
+	if !ok {
+		return m, nil
+	}
+	next, cmd := locator.Locate(request.Path)
+	m.screens[screens.Explorer] = next
+	m.active = index
 	return m, cmd
 }
 
