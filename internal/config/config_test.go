@@ -51,6 +51,15 @@ func TestDefaults(t *testing.T) {
 	if !cfg.UI.Mouse {
 		t.Fatal("mouse support should default to true")
 	}
+	if cfg.UI.PreviewEnabled {
+		t.Fatal("preview panel should default to closed")
+	}
+	if cfg.UI.PreviewWidth != DefaultPreviewWidth {
+		t.Fatalf("preview width = %d, want %d", cfg.UI.PreviewWidth, DefaultPreviewWidth)
+	}
+	if cfg.UI.PreviewMaxBytes != DefaultPreviewMaxBytes {
+		t.Fatalf("preview byte cap = %d, want %d", cfg.UI.PreviewMaxBytes, DefaultPreviewMaxBytes)
+	}
 	if !cfg.Delete.UseTrash {
 		t.Fatal("trash deletion should default to true")
 	}
@@ -184,6 +193,10 @@ func TestValidate(t *testing.T) {
 		{name: "bad rule fuzzy", mutate: func(c *Config) {
 			c.Duplicates.Rules = []RuleGroup{{Clauses: []RuleClause{{Type: "media-name-fuzzy", FuzzyThreshold: 2}}}}
 		}, want: "fuzzy_threshold"},
+		{name: "preview width too small", mutate: func(c *Config) { c.UI.PreviewWidth = 10 }, want: "ui.preview_width"},
+		{name: "preview width too large", mutate: func(c *Config) { c.UI.PreviewWidth = 80 }, want: "ui.preview_width"},
+		{name: "negative preview byte cap", mutate: func(c *Config) { c.UI.PreviewMaxBytes = -1 }, want: "ui.preview_max_bytes"},
+		{name: "preview byte cap too large", mutate: func(c *Config) { c.UI.PreviewMaxBytes = MaxPreviewBytes + 1 }, want: "ui.preview_max_bytes"},
 		{name: "invalid temp pattern", mutate: func(c *Config) { c.Temp.Patterns = []string{"["} }, want: "temp.patterns"},
 		{name: "empty temp pattern", mutate: func(c *Config) { c.Temp.Patterns = []string{" "} }, want: "temp.patterns"},
 		{name: "unknown keymap screen", mutate: func(c *Config) {

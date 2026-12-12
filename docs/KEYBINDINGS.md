@@ -78,7 +78,7 @@ Action names by screen:
 | Screen | Actions |
 | --- | --- |
 | `global` | `next_screen`, `previous_screen`, `help`, `quit` |
-| `explorer` | `move_down`, `move_up`, `first`, `last`, `open`, `enter_dir`, `parent`, `select`, `select_all`, `invert`, `clear`, `filter`, `find_name`, `find_content`, `jump`, `sizes`, `copy_path`, `copy_selected`, `reveal`, `analysis`, `overview`, `delete`, `rename`, `move`, `undo`, `rename_file`, `new_folder`, `new_file`, `edit`, `info`, `copy_files`, `cut_files`, `paste`, `history_back`, `history_forward`, `home`, `hidden`, `sort`, `reverse`, `refresh`, `extend_up`, `extend_down`, `extend_home`, `extend_end`, `terminal`, `terminal_focus`, `terminal_switch`, `terminal_minimize`, `terminal_close`, `terminal_split` |
+| `explorer` | `move_down`, `move_up`, `first`, `last`, `open`, `enter_dir`, `parent`, `select`, `select_all`, `invert`, `clear`, `filter`, `find_name`, `find_content`, `jump`, `sizes`, `copy_path`, `copy_selected`, `reveal`, `analysis`, `overview`, `delete`, `rename`, `move`, `undo`, `rename_file`, `new_folder`, `new_file`, `edit`, `info`, `preview`, `preview_focus`, `copy_files`, `cut_files`, `paste`, `history_back`, `history_forward`, `home`, `hidden`, `sort`, `reverse`, `refresh`, `extend_up`, `extend_down`, `extend_home`, `extend_end`, `terminal`, `terminal_focus`, `terminal_switch`, `terminal_minimize`, `terminal_close`, `terminal_split` |
 | `overview` | `scan`, `cancel`, `refresh`, `activate`, `move_down`, `move_up`, `first`, `last` |
 | `duplicates` | `scan`, `cancel`, `min_size`, `rules`, `scope`, `select_one_copy`, `select_all_but_newest`, `move_down`, `move_up`, `first`, `last`, `select`, `select_all`, `clear`, `copy_path`, `copy_selected`, `reveal`, `info`, `next_group`, `previous_group`, `delete`, `rename`, `move`, `undo` |
 | `temp` | `scan`, `cancel`, `move_down`, `move_up`, `first`, `last`, `select`, `select_all`, `clear`, `copy_path`, `copy_selected`, `reveal`, `info`, `next_group`, `previous_group`, `delete`, `rename`, `move`, `undo` |
@@ -108,6 +108,8 @@ configurable.
 | `N` / `F` | Create a folder / empty file |
 | `e` | Edit the focused file in `$VISUAL` or `$EDITOR` |
 | `i` | Open the file info panel |
+| `p` | Show or hide the file preview panel |
+| `ctrl+p` | Focus or leave the file preview panel |
 | `t` | Start a shell in the focused directory |
 | `ctrl+\` | Focus or detach the terminal |
 | ``alt+` `` | Minimize the terminal, or restore it |

@@ -39,6 +39,12 @@ type ExplorerOptions struct {
 	Terminals *terminal.Manager
 	// TerminalMode is how a new session docks: floating, bottom, or right.
 	TerminalMode string
+	// PreviewEnabled opens the right-side file preview on startup.
+	PreviewEnabled bool
+	// PreviewWidth is the preview panel width as a percent of the screen.
+	PreviewWidth int
+	// PreviewMaxBytes caps how much of a text file the preview reads.
+	PreviewMaxBytes int64
 }
 
 type explorerState struct {
@@ -88,9 +94,10 @@ type explorerState struct {
 	analysisMenu   bool
 	analysisCursor int
 
-	search searchState
-	menu   *explorerMenu
-	term   *terminalUI
+	search  searchState
+	menu    *explorerMenu
+	term    *terminalUI
+	preview previewState
 }
 
 // dirSize is one background directory-size result.
@@ -167,6 +174,7 @@ func NewExplorer(options ExplorerOptions) Screen {
 		dirSizes:   make(map[string]dirSize),
 		sizeActive: make(map[string]struct{}),
 		historyPos: -1,
+		preview:    previewState{visible: options.PreviewEnabled},
 	}
 	if err := state.load(options.Root); err != nil {
 		state.err = err
@@ -180,7 +188,7 @@ func NewExplorer(options ExplorerOptions) Screen {
 // Init implements Screen. It starts watching the current directory so external
 // changes refresh the listing, and wakes the UI when a terminal writes.
 func (e FileExplorer) Init() tea.Cmd {
-	commands := []tea.Cmd{e.state.watchCommand()}
+	commands := []tea.Cmd{e.state.watchCommand(), e.syncPreview()}
 	if command := waitForTerminal(e.state.options.Terminals); command != nil {
 		commands = append(commands, command)
 	}
@@ -209,6 +217,8 @@ func (e FileExplorer) Bindings() []HelpBinding {
 		{Group: "Files", Keys: HelpKeys(keys, "explorer", "delete"), Description: "delete selected"},
 		{Group: "Files", Keys: HelpKeys(keys, "explorer", "edit", "info"), Description: "edit / file info"},
 		{Group: "Files", Keys: HelpKeys(keys, "explorer", "reveal"), Description: "reveal in the file manager"},
+		{Group: "Preview", Keys: HelpKeys(keys, "explorer", "preview"), Description: "toggle the file preview"},
+		{Group: "Preview", Keys: HelpKeys(keys, "explorer", "preview_focus"), Description: "focus or leave the preview"},
 		{Group: "View", Keys: HelpKeys(keys, "explorer", "filter"), Description: "filter by name"},
 		{Group: "View", Keys: HelpKeys(keys, "explorer", "find_name", "find_content"), Description: "find names / contents"},
 		{Group: "View", Keys: HelpKeys(keys, "explorer", "sizes"), Description: "dir sizes"},
@@ -232,8 +242,24 @@ func (e FileExplorer) CapturesTextInput() bool {
 		e.state.moveBox != nil || e.state.pasteBox != nil || e.state.search.prompt != promptNone
 }
 
-// Update implements Screen.
+// Update implements Screen. After every message the preview follows the
+// cursor, so a pending load is scheduled when the focused path changed.
 func (e FileExplorer) Update(msg tea.Msg) (Screen, tea.Cmd) {
+	next, command := e.update(msg)
+	explorer, ok := next.(FileExplorer)
+	if !ok {
+		return next, command
+	}
+	return explorer, tea.Batch(command, explorer.syncPreview())
+}
+
+func (e FileExplorer) update(msg tea.Msg) (Screen, tea.Cmd) {
+	if event, ok := msg.(previewEvent); ok {
+		if event.owner == Explorer {
+			e.state.preview.apply(event)
+		}
+		return e, nil
+	}
 	if event, ok := msg.(deleteDoneEvent); ok {
 		if event.owner == Explorer {
 			e.state.finishDelete(event)
@@ -285,6 +311,7 @@ func (e FileExplorer) Update(msg tea.Msg) (Screen, tea.Cmd) {
 	}
 	if event, ok := msg.(watchEvent); ok {
 		if event.owner == Explorer && event.dir == e.state.cwd {
+			e.state.preview.invalidate()
 			return e, e.state.handleDirectoryChange()
 		}
 		return e, nil
@@ -395,6 +422,9 @@ func (e FileExplorer) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	if state.analysisMenu {
 		return e.handleAnalysisKey(key)
 	}
+	if next, command, handled := e.handlePreviewKey(key); handled {
+		return next, command
+	}
 	if action := e.terminalActionForKey(key.String()); action != "" {
 		return e.runTerminalAction(action)
 	}
@@ -498,6 +528,10 @@ func (e FileExplorer) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		return e.openEditor()
 	case "i":
 		return e.openInfo()
+	case "p":
+		return e.togglePreview()
+	case "ctrl+p":
+		return e.togglePreviewFocus()
 	case "t":
 		return e.openTerminal()
 	case "C":
@@ -526,6 +560,7 @@ func (e FileExplorer) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		state.sortEntriesKeepFocus()
 		state.status = fmt.Sprintf("Sorted by %s (%s).", state.sort.Label(), state.directionLabel())
 	case "r":
+		state.preview.invalidate()
 		return e, state.refresh()
 	}
 	return e, nil
@@ -1265,6 +1300,13 @@ func (e FileExplorer) View(styles theme.Styles, width, height int) string {
 			splitHeight = fullHeight - panelHeight
 		}
 	}
+	previewWidth := 0
+	if !split {
+		if panel, ok := e.previewPanelSplit(fullWidth, fullHeight); ok {
+			previewWidth = panel
+			splitWidth = fullWidth - panel
+		}
+	}
 	width, height = splitWidth, splitHeight
 
 	header := fmt.Sprintf("Path: %s  Sort: %s %s  Hidden: %s",
@@ -1336,6 +1378,8 @@ func (e FileExplorer) View(styles theme.Styles, width, height int) string {
 	switch {
 	case split:
 		view = e.joinTerminalSplit(styles, view, splitWidth, splitHeight, panelWidth, panelHeight)
+	case previewWidth > 0:
+		view = e.joinPreviewSplit(styles, view, width, height, previewWidth)
 	case state.term != nil && state.term.visible && e.terminalActiveVisible():
 		view = e.renderTerminalOverlay(styles, view, fullWidth, fullHeight)
 	}
@@ -1562,7 +1606,7 @@ func (s *explorerState) footerText() string {
 	if s.search.active {
 		return fmt.Sprintf("j/k move  enter open  esc close  %d results", len(s.search.results))
 	}
-	hints := "j/k move  enter open  space select  C/X/P files  R rename  N folder  F file  e edit  i info  d delete  ? help"
+	hints := "j/k move  enter open  space select  C/X/P files  R rename  N folder  F file  e edit  i info  p preview  d delete  ? help"
 	if len(s.selected) > 0 {
 		hints += fmt.Sprintf("  selected: %d", len(s.selected))
 	}

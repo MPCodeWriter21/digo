@@ -1,6 +1,6 @@
 # Add a focusable file preview side panel to the Explorer
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: ui, explorer
 

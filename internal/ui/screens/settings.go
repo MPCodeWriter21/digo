@@ -82,6 +82,9 @@ var settingFields = []settingField{
 	{Key: "ui.show_hidden", Label: "Show hidden", Kind: settingBool, Hint: "space toggles hidden files in the Explorer"},
 	{Key: "ui.nerd_fonts", Label: "Nerd fonts", Kind: settingBool, Hint: "space toggles nerd font icons"},
 	{Key: "ui.mouse", Label: "Mouse", Kind: settingBool, Hint: "space toggles mouse support; restart digo after saving"},
+	{Key: "ui.preview_enabled", Label: "Preview panel", Kind: settingBool, Hint: "space opens the file preview on startup"},
+	{Key: "ui.preview_width", Label: "Preview width", Kind: settingInt, Hint: "percent of the screen, 15 to 60; left/right adjust by 5"},
+	{Key: "ui.preview_max_bytes", Label: "Preview byte cap", Kind: settingInt, Hint: "bytes read from a text file; 0 uses 1 MiB"},
 	{Key: "analysis.max_depth", Label: "Scan depth", Kind: settingInt, Hint: "0 means unlimited; left/right adjust by one"},
 	{Key: "analysis.workers", Label: "Scan workers", Kind: settingInt, Hint: "0 means one per CPU; left/right adjust by one"},
 	{Key: "analysis.overview_top", Label: "Overview rows", Kind: settingInt, Hint: "file types, largest files, and special directories listed"},
@@ -580,6 +583,8 @@ func (s *settingsState) toggle(field settingField) {
 		s.form.UI.NerdFonts = !s.form.UI.NerdFonts
 	case "ui.mouse":
 		s.form.UI.Mouse = !s.form.UI.Mouse
+	case "ui.preview_enabled":
+		s.form.UI.PreviewEnabled = !s.form.UI.PreviewEnabled
 	case "duplicates.media_fuzzy":
 		s.form.Duplicates.MediaFuzzy = !s.form.Duplicates.MediaFuzzy
 	case "duplicates.cross_extension":
@@ -604,6 +609,18 @@ func (s *settingsState) adjust(field settingField, delta int) {
 			string(s.form.Duplicates.Strategy), duplicateStrategyChoices, delta))
 	case "duplicates.scope":
 		s.form.Duplicates.Scope = cycleChoice(s.form.Duplicates.Scope, duplicateScopeChoices, delta)
+	case "ui.preview_width":
+		width := s.form.UI.PreviewWidth
+		if width == 0 {
+			width = config.DefaultPreviewWidth
+		}
+		s.form.UI.PreviewWidth = clampInt(width+delta*5, config.MinPreviewWidth, config.MaxPreviewWidth)
+	case "ui.preview_max_bytes":
+		cap := s.form.UI.PreviewMaxBytes
+		if cap == 0 {
+			cap = config.DefaultPreviewMaxBytes
+		}
+		s.form.UI.PreviewMaxBytes = clampInt64(cap+int64(delta)*64*1024, 0, config.MaxPreviewBytes)
 	case "analysis.max_depth":
 		s.form.Analysis.MaxDepth = clampInt(s.form.Analysis.MaxDepth+delta, 0, 1024)
 	case "analysis.workers":
@@ -662,6 +679,10 @@ func (s *settingsState) editSeed(field settingField) string {
 		return strconv.Itoa(s.form.Terminal.Scrollback)
 	case "ui.theme_dir":
 		return s.form.UI.ThemeDir
+	case "ui.preview_width":
+		return strconv.Itoa(s.form.UI.PreviewWidth)
+	case "ui.preview_max_bytes":
+		return strconv.FormatInt(s.form.UI.PreviewMaxBytes, 10)
 	}
 	return ""
 }
@@ -719,6 +740,21 @@ func (s *settingsState) commitEdit(field settingField) error {
 		s.form.Terminal.Scrollback = parsed
 	case "ui.theme_dir":
 		s.form.UI.ThemeDir = value
+	case "ui.preview_width":
+		parsed, err := strconv.Atoi(value)
+		if err != nil || parsed < config.MinPreviewWidth || parsed > config.MaxPreviewWidth {
+			return fmt.Errorf("preview width must be between %d and %d", config.MinPreviewWidth, config.MaxPreviewWidth)
+		}
+		s.form.UI.PreviewWidth = parsed
+	case "ui.preview_max_bytes":
+		parsed, err := parseSizeInput(value)
+		if err != nil {
+			return err
+		}
+		if parsed < 0 || parsed > config.MaxPreviewBytes {
+			return fmt.Errorf("preview byte cap must be between 0 and %d", config.MaxPreviewBytes)
+		}
+		s.form.UI.PreviewMaxBytes = parsed
 	default:
 		return fmt.Errorf("%s is changed with left/right or space", field.Label)
 	}
@@ -805,6 +841,18 @@ func (s *settingsState) display(field settingField) string {
 			return "(user config dir)/themes"
 		}
 		return s.form.UI.ThemeDir
+	case "ui.preview_enabled":
+		return onOff(s.form.UI.PreviewEnabled)
+	case "ui.preview_width":
+		if s.form.UI.PreviewWidth == 0 {
+			return fmt.Sprintf("default (%d%%)", config.DefaultPreviewWidth)
+		}
+		return fmt.Sprintf("%d%%", s.form.UI.PreviewWidth)
+	case "ui.preview_max_bytes":
+		if s.form.UI.PreviewMaxBytes == 0 {
+			return fmt.Sprintf("default (%s)", humanBytes(config.DefaultPreviewMaxBytes))
+		}
+		return fmt.Sprintf("%s (%d bytes)", humanBytes(s.form.UI.PreviewMaxBytes), s.form.UI.PreviewMaxBytes)
 	case "analysis.max_depth":
 		if s.form.Analysis.MaxDepth == 0 {
 			return "unlimited"

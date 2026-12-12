@@ -48,7 +48,9 @@ the three modes. When the window is too small for a readable split, the
 terminal falls back to the floating popup.
 
 `terminal.mode` sets the initial mode. `|` cycles it at runtime. A reloaded
-configuration applies the new mode to the open view.
+configuration applies the new mode to the open view. A right-docked terminal
+hides the file preview panel while it is visible; minimizing or closing the
+terminal brings the preview back. See [EXPLORER.md](EXPLORER.md).
 
 ## Session list
 

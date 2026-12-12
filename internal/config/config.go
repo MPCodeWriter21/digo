@@ -37,6 +37,16 @@ const (
 	DefaultTerminalScrollback = 2000
 	// DefaultTerminalMode is how a new terminal session is docked.
 	DefaultTerminalMode = "floating"
+	// DefaultPreviewWidth is the preview panel width as a percent of the
+	// screen.
+	DefaultPreviewWidth = 30
+	// DefaultPreviewMaxBytes is how much of a text file the preview reads.
+	DefaultPreviewMaxBytes = 1 << 20
+	// MinPreviewWidth and MaxPreviewWidth bound the percent setting.
+	MinPreviewWidth = 15
+	MaxPreviewWidth = 60
+	// MaxPreviewBytes bounds ui.preview_max_bytes.
+	MaxPreviewBytes = 64 << 20
 	// defaultFuzzyThreshold matches analyzer.DefaultFuzzyThreshold without an
 	// import cycle.
 	defaultFuzzyThreshold = 0.85
@@ -93,6 +103,13 @@ type UIConfig struct {
 	NerdFonts  bool `toml:"nerd_fonts"`
 	// Mouse enables terminal mouse reporting. Default true.
 	Mouse bool `toml:"mouse"`
+	// PreviewEnabled opens the file preview panel on startup.
+	PreviewEnabled bool `toml:"preview_enabled"`
+	// PreviewWidth is the panel width as a percent of the screen, 15 to 60.
+	PreviewWidth int `toml:"preview_width"`
+	// PreviewMaxBytes caps how much of a text file the preview reads. Zero
+	// uses DefaultPreviewMaxBytes.
+	PreviewMaxBytes int64 `toml:"preview_max_bytes"`
 	// ThemeDir holds custom palette TOML files. Empty uses the user config
 	// directory's themes/ subdirectory.
 	ThemeDir string `toml:"theme_dir,omitempty"`
@@ -202,9 +219,11 @@ func Defaults() Config {
 		Theme:       defaultTheme,
 		StartScreen: defaultStartScreen,
 		UI: UIConfig{
-			ShowHidden: false,
-			NerdFonts:  true,
-			Mouse:      true,
+			ShowHidden:      false,
+			NerdFonts:       true,
+			Mouse:           true,
+			PreviewWidth:    DefaultPreviewWidth,
+			PreviewMaxBytes: DefaultPreviewMaxBytes,
 		},
 		Analysis: AnalysisConfig{
 			MaxDepth:    0,
@@ -242,6 +261,12 @@ func (c Config) Validate() error {
 	}
 	if strings.TrimSpace(c.StartScreen) == "" {
 		problems = append(problems, errors.New("start_screen must not be empty"))
+	}
+	if c.UI.PreviewWidth < MinPreviewWidth || c.UI.PreviewWidth > MaxPreviewWidth {
+		problems = append(problems, fmt.Errorf("ui.preview_width must be between %d and %d", MinPreviewWidth, MaxPreviewWidth))
+	}
+	if c.UI.PreviewMaxBytes < 0 || c.UI.PreviewMaxBytes > MaxPreviewBytes {
+		problems = append(problems, fmt.Errorf("ui.preview_max_bytes must be between 0 and %d", MaxPreviewBytes))
 	}
 	if c.Analysis.MaxDepth < 0 {
 		problems = append(problems, errors.New("analysis.max_depth must be zero or greater"))

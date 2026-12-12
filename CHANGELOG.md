@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Explorer previews the entry under the cursor in a right-side panel: `p`
+  toggles it and `ctrl+p` focuses it. Text files are word-wrapped and read up
+  to `ui.preview_max_bytes` (1 MiB by default) with a truncation notice, so
+  large files never fill memory. Binary files show file info, directories
+  show the immediate entry counts and the first ten children, and keyboard
+  and mouse scrolling work while focused. `ui.preview_width` sets the width
+  (30% by default), `ui.preview_enabled` opens it at startup, and a
+  right-docked terminal takes precedence. See [docs/EXPLORER.md](docs/EXPLORER.md).
 - Embedded terminal sessions: `t` in the Explorer starts a real shell in the
   focused directory through a unix pty or Windows ConPTY. Sessions render
   through a terminal emulator with bounded scrollback, dock as a floating

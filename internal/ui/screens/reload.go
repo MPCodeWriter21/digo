@@ -26,6 +26,16 @@ func ApplyReloaded(screen Screen, reloaded ReloadedConfig) {
 			typed.state.options.NerdFonts = cfg.UI.NerdFonts
 			typed.state.options.Keys = reloaded.Keys
 			typed.state.options.TerminalMode = cfg.Terminal.Mode
+			typed.state.options.PreviewWidth = cfg.UI.PreviewWidth
+			typed.state.options.PreviewMaxBytes = cfg.UI.PreviewMaxBytes
+			if cfg.UI.PreviewEnabled != typed.state.options.PreviewEnabled {
+				typed.state.options.PreviewEnabled = cfg.UI.PreviewEnabled
+				typed.state.preview.visible = cfg.UI.PreviewEnabled
+				typed.state.preview.focused = false
+				if !cfg.UI.PreviewEnabled {
+					typed.state.preview.reset()
+				}
+			}
 			if typed.state.term != nil {
 				typed.state.term.mode = parseTerminalMode(cfg.Terminal.Mode)
 			}

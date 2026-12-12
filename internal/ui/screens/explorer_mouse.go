@@ -26,6 +26,19 @@ func (e FileExplorer) HandleMouse(styles theme.Styles, width, height int, event 
 			height = fullHeight - panelHeight
 		}
 	}
+	if !split {
+		if previewWidth, ok := e.previewPanelSplit(fullWidth, fullHeight); ok {
+			if !state.modalOpen() {
+				if event.X >= fullWidth-previewWidth {
+					return e.handlePreviewMouse(event)
+				}
+				if event.Button == MouseButtonLeft && state.preview.focused {
+					state.preview.focused = false
+				}
+			}
+			width = fullWidth - previewWidth
+		}
+	}
 	if state.menu != nil {
 		return e.handleMenuMouse(styles, width, height, event)
 	}

@@ -63,6 +63,8 @@ var screens = []Screen{
 		{Action: "new_file", Description: "new file", Defaults: []string{"F"}},
 		{Action: "edit", Description: "edit in $EDITOR", Defaults: []string{"e"}},
 		{Action: "info", Description: "file info", Defaults: []string{"i"}},
+		{Action: "preview", Description: "toggle the file preview", Defaults: []string{"p"}},
+		{Action: "preview_focus", Description: "focus or leave the file preview", Defaults: []string{"ctrl+p"}},
 		{Action: "terminal", Description: "open a shell here", Defaults: []string{"t"}},
 		{Action: "terminal_focus", Description: "focus or detach the terminal", Defaults: []string{"ctrl+\\"}},
 		{Action: "terminal_switch", Description: "list terminal sessions", Defaults: []string{"T"}},

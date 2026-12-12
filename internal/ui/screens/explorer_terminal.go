@@ -173,6 +173,7 @@ func (e FileExplorer) openTerminal() (Screen, tea.Cmd) {
 	ui.focused = true
 	ui.visible = true
 	ui.mode = parseTerminalMode(state.options.TerminalMode)
+	state.preview.focused = false
 	delete(ui.minimized, info.ID)
 	state.err = nil
 	state.status = fmt.Sprintf("Terminal %d started in %s.", info.ID, dir)
@@ -258,6 +259,7 @@ func (e FileExplorer) focusActiveTerminal() tea.Cmd {
 	if id := manager.Active(); id != 0 {
 		ui.focused = true
 		ui.visible = true
+		state.preview.focused = false
 		delete(ui.minimized, id)
 		state.status = fmt.Sprintf("Terminal %d focused.", id)
 		return nil
@@ -549,6 +551,7 @@ func (e FileExplorer) focusTerminalSession(id int) tea.Cmd {
 	ui.switcher = false
 	ui.focused = true
 	ui.visible = true
+	state.preview.focused = false
 	state.status = fmt.Sprintf("Terminal %d focused.", id)
 	return nil
 }
