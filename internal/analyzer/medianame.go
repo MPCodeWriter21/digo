@@ -2,6 +2,9 @@ package analyzer
 
 import (
 	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -220,13 +223,152 @@ func titleBigrams(title string) []string {
 
 // normalizedMediaTitle is the value used to group candidates.
 type normalizedMediaTitle struct {
-	title string
-	class MediaClass
+	title   string
+	class   MediaClass
+	episode string
+}
+
+var (
+	mediaSeasonEpisodePattern = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])s(\d{1,2})e(\d{1,4})(?:e(\d{1,4}))?(?:[^a-z0-9]|$)`)
+	mediaCrossSeasonPattern   = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(\d{1,2})x(\d{2,4})(?:[^a-z0-9]|$)`)
+	mediaSeasonWordPattern    = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])season[ ._-]*(\d{1,2})(?:[^a-z0-9]|$)`)
+	mediaOrdinalSeasonPattern = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(\d{1,2})(?:st|nd|rd|th)[ ._-]*season(?:[^a-z0-9]|$)`)
+	mediaEpisodeWordPattern   = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(?:episode|ep)[ ._-]*(\d{1,4})(?:[^a-z0-9]|$)`)
+	mediaPartPattern          = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])part[ ._-]*(\d{1,3})(?:[^a-z0-9]|$)`)
+	mediaSpecialPattern       = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(nced|ncop)(?:[ ._-]*(\d{1,2}))?(?:[^a-z0-9]|$)`)
+	mediaNumberPattern        = regexp.MustCompile(`(?:^|[^a-z0-9])(\d{1,4})(?:[^a-z0-9]|$)`)
+)
+
+// mediaEpisodeKey extracts the season, episode, part, special, or release
+// number that identifies one entry of a series. Two files with different keys
+// are different episodes and must never become a fuzzy duplicate group. A
+// movie or album without such a number returns an empty key.
+func mediaEpisodeKey(name string) string {
+	base := name
+	if extension := filepath.Ext(base); extension != "" {
+		base = strings.TrimSuffix(base, extension)
+	}
+	text := strings.ToLower(base)
+
+	season := ""
+	episode := ""
+	parts := make([]string, 0, 4)
+
+	if match := mediaSeasonEpisodePattern.FindStringSubmatch(text); match != nil {
+		season = mediaKeyNumber(match[1])
+		episode = mediaKeyNumber(match[2])
+		if match[3] != "" {
+			episode += "-" + mediaKeyNumber(match[3])
+		}
+	}
+	if season == "" && episode == "" {
+		if match := mediaCrossSeasonPattern.FindStringSubmatch(text); match != nil {
+			season = mediaKeyNumber(match[1])
+			episode = mediaKeyNumber(match[2])
+		}
+	}
+	if season == "" {
+		if match := mediaOrdinalSeasonPattern.FindStringSubmatch(text); match != nil {
+			season = mediaKeyNumber(match[1])
+		} else if match := mediaSeasonWordPattern.FindStringSubmatch(text); match != nil {
+			season = mediaKeyNumber(match[1])
+		}
+	}
+	if episode == "" {
+		if match := mediaEpisodeWordPattern.FindStringSubmatch(text); match != nil {
+			episode = mediaKeyNumber(match[1])
+		}
+	}
+	if season != "" {
+		parts = append(parts, "s"+season)
+	}
+	if episode != "" {
+		parts = append(parts, "e"+episode)
+	}
+
+	identified := episode != ""
+	if !identified {
+		if match := mediaPartPattern.FindStringSubmatch(text); match != nil {
+			parts = append(parts, "part"+mediaKeyNumber(match[1]))
+			identified = true
+		} else if match := mediaSpecialPattern.FindStringSubmatch(text); match != nil {
+			number := match[2]
+			if number == "" {
+				number = "1"
+			}
+			parts = append(parts, match[1]+mediaKeyNumber(number))
+			identified = true
+		}
+	}
+
+	if !identified {
+		parts = append(parts, mediaReleaseNumbers(text, season)...)
+	}
+	return strings.Join(parts, "/")
+}
+
+// mediaReleaseNumbers returns the standalone numbers that can identify an
+// episode, such as the 01 in "Show - 01 - Title". Years and resolution values
+// are ignored so an ordinary movie title keeps an empty key.
+func mediaReleaseNumbers(text string, excluded ...string) []string {
+	skip := make(map[string]struct{}, len(excluded))
+	for _, value := range excluded {
+		if value != "" {
+			skip[value] = struct{}{}
+		}
+	}
+	matches := mediaNumberPattern.FindAllStringSubmatch(text, -1)
+	seen := make(map[string]struct{}, len(matches))
+	numbers := make([]string, 0, len(matches))
+	for _, match := range matches {
+		value, err := strconv.Atoi(match[1])
+		if err != nil || isMediaYearNumber(value) || isMediaResolutionNumber(value) {
+			continue
+		}
+		number := strconv.Itoa(value)
+		if _, skipNumber := skip[number]; skipNumber {
+			continue
+		}
+		if _, exists := seen[number]; exists {
+			continue
+		}
+		seen[number] = struct{}{}
+		numbers = append(numbers, number)
+	}
+	sort.Strings(numbers)
+	out := make([]string, 0, len(numbers))
+	for _, number := range numbers {
+		out = append(out, "#"+number)
+	}
+	return out
+}
+
+// mediaKeyNumber strips leading zeros and other numeric formatting so S01 and
+// S1 produce the same key.
+func mediaKeyNumber(value string) string {
+	parsed, err := strconv.Atoi(value)
+	if err != nil {
+		return value
+	}
+	return strconv.Itoa(parsed)
+}
+
+func isMediaYearNumber(value int) bool {
+	return value >= 1900 && value <= 2099
+}
+
+func isMediaResolutionNumber(value int) bool {
+	switch value {
+	case 480, 576, 720, 1080, 1440, 2160, 4320:
+		return true
+	}
+	return false
 }
 
 func normalizeMediaName(normalizer *MediaNormalizer, name string) normalizedMediaTitle {
 	return normalizedMediaTitle{
-		title: normalizer.Normalize(name),
-		class: MediaClassOf(name),
+		title:   normalizer.Normalize(name),
+		class:   MediaClassOf(name),
+		episode: mediaEpisodeKey(name),
 	}
 }

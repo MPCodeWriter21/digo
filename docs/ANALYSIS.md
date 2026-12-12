@@ -204,10 +204,15 @@ release-group markers. Years, seasons (`S01E02`), and episode numbers survive.
 
 `media-name-fuzzy` additionally compares normalized titles within one media
 class with a character-bigram similarity score. Titles at or above
-`duplicates.fuzzy_threshold` (default `0.85`) are grouped. Fuzzy groups are
-returned separately in `DuplicateResult.FuzzyGroups` with their similarity
-score, and the Duplicates screen lists them under a divider. Select-all never
-selects a fuzzy group; selecting one takes an explicit key press.
+`duplicates.fuzzy_threshold` (default `0.85`) are grouped, but only when their
+episode identity matches. The matcher extracts season and episode markers
+(`S01E02`, `1x02`, `Season 2`, `2nd Season`, `Episode 3`, `Part 2`, and
+`NCOP`/`NCED` numbers) plus standalone release numbers such as the `03` in
+`Show - 03 - Title`; a different identity never clusters, so episodes of one
+series stay apart even when their titles are similar. Fuzzy groups are returned
+separately in `DuplicateResult.FuzzyGroups` with their similarity score, and the
+Duplicates screen lists them under a divider. Select-all never selects a fuzzy
+group; selecting one takes an explicit key press.
 
 ### Duplicate directories
 

@@ -148,7 +148,8 @@ analysis = ["w"]
 - The media strategies read nothing: they group by file name only. Use
   `media-name` for the same movie across containers and qualities, and
   `media-name-fuzzy` when titles contain typos or extra words. Fuzzy groups are
-  never selected automatically.
+  never selected automatically, and files with different season, episode, part,
+  or release numbers never share one.
 - Invalid values owned by config (`duplicates.strategy`, negative numbers,
   empty strings) stop startup with a clear error. Duplicate rules are checked
   too: every group needs a clause, every clause type must be known, and a type

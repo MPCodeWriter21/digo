@@ -177,6 +177,58 @@ func TestFindDuplicatesMediaNameFuzzyThreshold(t *testing.T) {
 	}
 }
 
+func TestMediaEpisodeKey(t *testing.T) {
+	tests := map[string]string{
+		"Show.S01E02.1080p.WEB-DL.mkv":                 "s1/e2",
+		"Show.S02E10.2160p.HDR10.DDP5.HEVC-YIFY.mkv":   "s2/e10",
+		"Show.S01E01E02.1080p.mkv":                     "s1/e1-2",
+		"Show.1x02.1080p.mkv":                          "s1/e2",
+		"Show Season 2 - 01 - The Hated Classmate.mkv": "s2/#1",
+		"[DB]Kage no Jitsuryokusha ni Naritakute! 2nd Season_-_03_(Dual Audio_10bit_1080p_x265).mkv": "s2/#3",
+		"The Eminence in Shadow - NCED - Darling in the Night.mkv":                                   "nced1",
+		"The Eminence in Shadow - NCED 2 - Darling in the Night.mkv":                                 "nced2",
+		"The Eminence In Shadow - S00E06 - Kage-Jitsu!.mkv":                                          "s0/e6",
+		"Movie.Part.2.2020.1080p.mkv":                                                                "part2",
+		"Blade.Runner.2049.2017.1080p.BluRay.mkv":                                                    "",
+		"Arrival.2016.1080p.mkv":                                                                     "",
+		"Album (2019) [FLAC 24bit] - Remastered.flac":                                                "",
+	}
+	for input, want := range tests {
+		if got := mediaEpisodeKey(input); got != want {
+			t.Fatalf("mediaEpisodeKey(%q) = %q, want %q", input, got, want)
+		}
+	}
+}
+
+func TestFindDuplicatesMediaNameFuzzyKeepsEpisodesApart(t *testing.T) {
+	root := t.TempDir()
+	episodeOne := filepath.Join(root, "Show.S01E01.The.Hated.Classmate.1080p.mkv")
+	episodeOneTypo := filepath.Join(root, "Show.S01E01.The.Hated.Clasmate.720p.mkv")
+	episodeTwo := filepath.Join(root, "Show.S01E02.Shadow.Garden.Is.Born.1080p.mkv")
+	seasonTwoOne := filepath.Join(root, "Show 2nd Season - 01 - The Hated Classmate.mkv")
+	seasonTwoTwo := filepath.Join(root, "Show 2nd Season - 02 - Shadow Garden Is Born.mkv")
+	ncedOne := filepath.Join(root, "Show - NCED - Darling in the Night.mkv")
+	ncedTwo := filepath.Join(root, "Show - NCED 2 - Darling in the Night.mkv")
+	for _, path := range []string{
+		episodeOne, episodeOneTypo, episodeTwo, seasonTwoOne, seasonTwoTwo, ncedOne, ncedTwo,
+	} {
+		writeTestFile(t, path, "content")
+	}
+
+	result := runDuplicates(t, root, DuplicateOptions{Strategy: DuplicateByMediaNameFuzzy})
+	if !hasGroup(result.FuzzyGroups, baseNames(episodeOne, episodeOneTypo)...) {
+		t.Fatalf("same-episode typo was not grouped: %v", groupPaths(result.FuzzyGroups))
+	}
+	for _, group := range result.FuzzyGroups {
+		if len(group.Files) != 2 {
+			t.Fatalf("fuzzy group mixes episodes: %v", groupPaths(result.FuzzyGroups))
+		}
+	}
+	if len(result.FuzzyGroups) != 1 {
+		t.Fatalf("fuzzy groups = %v, want only the same-episode typo pair", groupPaths(result.FuzzyGroups))
+	}
+}
+
 func TestFindDuplicatesMediaNameWithoutFuzzy(t *testing.T) {
 	root := t.TempDir()
 	left := filepath.Join(root, "Blade.Runner.2049.2017.1080p.mkv")

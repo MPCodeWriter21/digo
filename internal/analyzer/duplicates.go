@@ -535,6 +535,7 @@ func fuzzyMediaGroups(
 	type cluster struct {
 		class      MediaClass
 		title      string
+		episode    string
 		similarity float64
 		indices    []int
 	}
@@ -569,6 +570,9 @@ func fuzzyMediaGroups(
 			if existing.class != normalized.class {
 				continue
 			}
+			if existing.episode != normalized.episode {
+				continue
+			}
 			score := MediaTitleSimilarity(existing.title, normalized.title)
 			if score < threshold {
 				continue
@@ -584,6 +588,7 @@ func fuzzyMediaGroups(
 			clusters = append(clusters, &cluster{
 				class:      normalized.class,
 				title:      normalized.title,
+				episode:    normalized.episode,
 				similarity: 1,
 				indices:    []int{item.index},
 			})

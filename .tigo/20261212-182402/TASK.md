@@ -1,6 +1,6 @@
 # Keep different episodes out of media-name-fuzzy groups
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 70
 - TAGS: analyzer, duplicates
 

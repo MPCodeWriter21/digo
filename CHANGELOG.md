@@ -99,6 +99,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `media-name-fuzzy` no longer groups different episodes of the same series.
+  The matcher extracts season and episode identity from names such as
+  `Show.S01E02`, `Show - 1x02`, `Show Season 2 - 03`, `2nd Season - 03`,
+  `NCED 2`, and `Part 2`, and requires the identity to match before titles are
+  compared. Similar episode names such as `The Eminence in Shadow - S01E01 -
+  The Hated Classmate` and `S01E02 - Shadow Garden Is Born` stay separate.
 - Light themes now paint the full screen background instead of leaving the
   terminal's dark background visible behind the text.
 - The theme picker keeps its border and rows inside small terminals and no
