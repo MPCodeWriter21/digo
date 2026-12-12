@@ -60,6 +60,12 @@ func TestDefaults(t *testing.T) {
 	if cfg.UI.PreviewMaxBytes != DefaultPreviewMaxBytes {
 		t.Fatalf("preview byte cap = %d, want %d", cfg.UI.PreviewMaxBytes, DefaultPreviewMaxBytes)
 	}
+	if cfg.UI.PreviewWordWrap {
+		t.Fatal("preview word wrap should default to false")
+	}
+	if cfg.UI.PreviewLineNumbers {
+		t.Fatal("preview line numbers should default to false")
+	}
 	if !cfg.Delete.UseTrash {
 		t.Fatal("trash deletion should default to true")
 	}

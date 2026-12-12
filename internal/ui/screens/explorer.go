@@ -43,6 +43,10 @@ type ExplorerOptions struct {
 	PreviewEnabled bool
 	// PreviewWidth is the preview panel width as a percent of the screen.
 	PreviewWidth int
+	// PreviewWordWrap wraps long preview lines instead of truncating them.
+	PreviewWordWrap bool
+	// PreviewLineNumbers shows gutter line numbers for text previews.
+	PreviewLineNumbers bool
 	// PreviewMaxBytes caps how much of a text file the preview reads.
 	PreviewMaxBytes int64
 }

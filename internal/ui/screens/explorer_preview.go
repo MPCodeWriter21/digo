@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -68,7 +69,9 @@ type previewState struct {
 	data    previewData
 
 	wrapped       []string
+	lineNumbers   []int
 	wrapWidth     int
+	wrapEnabled   bool
 	wrapTruncated bool
 	scroll        int
 	visibleRows   int
@@ -81,7 +84,9 @@ func (p *previewState) reset() {
 	p.loading = false
 	p.data = previewData{}
 	p.wrapped = nil
+	p.lineNumbers = nil
 	p.wrapWidth = 0
+	p.wrapEnabled = false
 	p.wrapTruncated = false
 	p.scroll = 0
 	p.visibleRows = 0
@@ -94,7 +99,9 @@ func (p *previewState) start(path string, maxBytes int64) tea.Cmd {
 	p.loading = true
 	p.data = previewData{path: path}
 	p.wrapped = nil
+	p.lineNumbers = nil
 	p.wrapWidth = 0
+	p.wrapEnabled = false
 	p.wrapTruncated = false
 	p.scroll = 0
 	run := p.run
@@ -111,7 +118,9 @@ func (p *previewState) apply(event previewEvent) {
 	p.loading = false
 	p.data = event.data
 	p.wrapped = nil
+	p.lineNumbers = nil
 	p.wrapWidth = 0
+	p.wrapEnabled = false
 	p.wrapTruncated = false
 	p.scroll = 0
 }
@@ -122,40 +131,58 @@ func (p *previewState) invalidate() {
 	p.path = ""
 }
 
-// wrappedLines wraps the loaded lines to width and caches the result.
-func (p *previewState) wrappedLines(width int) []string {
+// wrappedLines wraps or truncates the loaded lines to width and caches the
+// result. lineNumbers holds the source line of each row; wrapped continuations
+// carry zero.
+func (p *previewState) wrappedLines(width int, wrap bool) []string {
 	if width < 1 {
 		width = 1
 	}
-	if p.wrapWidth == width && p.wrapped != nil {
+	if p.wrapWidth == width && p.wrapEnabled == wrap && p.wrapped != nil {
 		return p.wrapped
 	}
 
 	lines := make([]string, 0, len(p.data.lines))
+	numbers := make([]int, 0, len(p.data.lines))
 	truncated := false
-	for _, raw := range p.data.lines {
+	for index, raw := range p.data.lines {
 		if len(lines) >= maxPreviewWrappedLines {
 			truncated = true
 			break
 		}
+		if !wrap {
+			lines = append(lines, ansi.Truncate(raw, width, "…"))
+			numbers = append(numbers, index+1)
+			continue
+		}
 		wrapped := ansi.Wrap(raw, width, " ")
 		if wrapped == "" {
 			lines = append(lines, "")
+			numbers = append(numbers, index+1)
 			continue
 		}
+		first := true
 		for _, part := range strings.Split(wrapped, "\n") {
 			if len(lines) >= maxPreviewWrappedLines {
 				truncated = true
 				break
 			}
 			lines = append(lines, part)
+			if first {
+				numbers = append(numbers, index+1)
+				first = false
+			} else {
+				numbers = append(numbers, 0)
+			}
 		}
 		if truncated {
 			break
 		}
 	}
 	p.wrapped = lines
+	p.lineNumbers = numbers
 	p.wrapWidth = width
+	p.wrapEnabled = wrap
 	p.wrapTruncated = truncated
 	return p.wrapped
 }
@@ -359,19 +386,42 @@ func (e FileExplorer) renderPreviewFrame(styles theme.Styles, boxWidth, boxHeigh
 	innerWidth := maxInt(1, boxWidth-6)
 	bodyHeight := maxInt(1, boxHeight-5)
 
-	lines := preview.wrappedLines(innerWidth)
+	wrap := e.state.options.PreviewWordWrap
+	numbers := e.state.options.PreviewLineNumbers && preview.data.kind == "text"
+	gutter := 0
+	contentWidth := innerWidth
+	if numbers {
+		gutter = len(strconv.Itoa(maxInt(1, len(preview.data.lines)))) + 2
+		contentWidth = maxInt(1, innerWidth-gutter)
+	}
+	lines := preview.wrappedLines(contentWidth, wrap)
 	maxScroll := maxInt(0, len(lines)-bodyHeight)
 	preview.scroll = clampInt(preview.scroll, 0, maxScroll)
 	preview.visibleRows = bodyHeight
 
-	visible := lines
-	if preview.scroll < len(visible) {
-		visible = visible[preview.scroll:]
-	} else {
-		visible = nil
+	end := preview.scroll + bodyHeight
+	if end > len(lines) {
+		end = len(lines)
 	}
-	if len(visible) > bodyHeight {
-		visible = visible[:bodyHeight]
+	start := preview.scroll
+	if start > len(lines) {
+		start = len(lines)
+	}
+	visible := make([]string, 0, end-start)
+	for index := start; index < end; index++ {
+		row := lines[index]
+		if numbers {
+			number := 0
+			if index < len(preview.lineNumbers) {
+				number = preview.lineNumbers[index]
+			}
+			if number > 0 {
+				row = fmt.Sprintf("%*d ", gutter-1, number) + row
+			} else {
+				row = strings.Repeat(" ", gutter) + row
+			}
+		}
+		visible = append(visible, ansi.Truncate(row, innerWidth, "…"))
 	}
 
 	title := "Preview · " + preview.kindLabel()

@@ -1,6 +1,6 @@
 # Add word-wrap and line-number options to the file preview
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: ui, explorer
 

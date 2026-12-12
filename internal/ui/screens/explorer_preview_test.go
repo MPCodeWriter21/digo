@@ -243,6 +243,58 @@ func TestExplorerPreviewFocusChordOpensWhenHidden(t *testing.T) {
 	}
 }
 
+func TestPreviewWrappedLinesWrapToggle(t *testing.T) {
+	state := &previewState{data: previewData{
+		kind:  "text",
+		lines: []string{strings.Repeat("word ", 20), "second"},
+	}}
+
+	noWrap := state.wrappedLines(20, false)
+	if len(noWrap) != 2 {
+		t.Fatalf("no-wrap rows = %d, want 2", len(noWrap))
+	}
+	if !strings.Contains(noWrap[0], "…") {
+		t.Fatalf("no-wrap line was not truncated: %q", noWrap[0])
+	}
+	if len(state.lineNumbers) != 2 || state.lineNumbers[0] != 1 || state.lineNumbers[1] != 2 {
+		t.Fatalf("no-wrap line numbers = %v", state.lineNumbers)
+	}
+
+	wrapped := state.wrappedLines(20, true)
+	if len(wrapped) <= len(noWrap) {
+		t.Fatalf("wrap rows = %d, want more than %d", len(wrapped), len(noWrap))
+	}
+	if len(state.lineNumbers) != len(wrapped) {
+		t.Fatalf("line numbers = %d, rows = %d", len(state.lineNumbers), len(wrapped))
+	}
+	if state.lineNumbers[0] != 1 || state.lineNumbers[1] != 0 {
+		t.Fatalf("wrapped line numbers = %v, want 1 then continuation 0", state.lineNumbers[:2])
+	}
+}
+
+func TestExplorerPreviewLineNumbersAndWordWrapOptions(t *testing.T) {
+	root := t.TempDir()
+	writeExplorerFile(t, filepath.Join(root, "a.txt"), "alpha\n"+strings.Repeat("word ", 20))
+
+	plain := NewExplorer(ExplorerOptions{
+		Root: root, PreviewEnabled: true, PreviewWidth: 40,
+	})
+	plain = runScreenCommand(t, plain, plain.(FileExplorer).syncPreview())
+	view := plain.View(testStyles(), 100, 20)
+	if strings.Contains(view, " 1 alpha") {
+		t.Fatalf("line numbers showed with the option off:\n%s", view)
+	}
+
+	numbered := NewExplorer(ExplorerOptions{
+		Root: root, PreviewEnabled: true, PreviewWidth: 40, PreviewLineNumbers: true,
+	})
+	numbered = runScreenCommand(t, numbered, numbered.(FileExplorer).syncPreview())
+	view = numbered.View(testStyles(), 100, 20)
+	if !strings.Contains(view, " 1 alpha") {
+		t.Fatalf("line numbers missing:\n%s", view)
+	}
+}
+
 func TestExplorerPreviewConfigValues(t *testing.T) {
 	root := t.TempDir()
 	writeExplorerFile(t, filepath.Join(root, "a.txt"), "alpha")

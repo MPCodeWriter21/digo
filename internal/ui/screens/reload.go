@@ -27,6 +27,8 @@ func ApplyReloaded(screen Screen, reloaded ReloadedConfig) {
 			typed.state.options.Keys = reloaded.Keys
 			typed.state.options.TerminalMode = cfg.Terminal.Mode
 			typed.state.options.PreviewWidth = cfg.UI.PreviewWidth
+			typed.state.options.PreviewWordWrap = cfg.UI.PreviewWordWrap
+			typed.state.options.PreviewLineNumbers = cfg.UI.PreviewLineNumbers
 			typed.state.options.PreviewMaxBytes = cfg.UI.PreviewMaxBytes
 			if cfg.UI.PreviewEnabled != typed.state.options.PreviewEnabled {
 				typed.state.options.PreviewEnabled = cfg.UI.PreviewEnabled

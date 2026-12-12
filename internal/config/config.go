@@ -107,6 +107,10 @@ type UIConfig struct {
 	PreviewEnabled bool `toml:"preview_enabled"`
 	// PreviewWidth is the panel width as a percent of the screen, 15 to 60.
 	PreviewWidth int `toml:"preview_width"`
+	// PreviewWordWrap wraps long preview lines instead of truncating them.
+	PreviewWordWrap bool `toml:"preview_word_wrap"`
+	// PreviewLineNumbers shows gutter line numbers for text previews.
+	PreviewLineNumbers bool `toml:"preview_line_numbers"`
 	// PreviewMaxBytes caps how much of a text file the preview reads. Zero
 	// uses DefaultPreviewMaxBytes.
 	PreviewMaxBytes int64 `toml:"preview_max_bytes"`
@@ -219,11 +223,13 @@ func Defaults() Config {
 		Theme:       defaultTheme,
 		StartScreen: defaultStartScreen,
 		UI: UIConfig{
-			ShowHidden:      false,
-			NerdFonts:       true,
-			Mouse:           true,
-			PreviewWidth:    DefaultPreviewWidth,
-			PreviewMaxBytes: DefaultPreviewMaxBytes,
+			ShowHidden:         false,
+			NerdFonts:          true,
+			Mouse:              true,
+			PreviewWidth:       DefaultPreviewWidth,
+			PreviewWordWrap:    false,
+			PreviewLineNumbers: false,
+			PreviewMaxBytes:    DefaultPreviewMaxBytes,
 		},
 		Analysis: AnalysisConfig{
 			MaxDepth:    0,
