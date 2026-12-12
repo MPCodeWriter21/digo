@@ -158,7 +158,8 @@ analysis = ["w"]
 - The Settings screen edits these values in place. `s` validates and saves to
   the loaded file, `r` loads defaults without saving, and `esc` reverts to the
   last saved configuration. Validation errors stay on screen; they never exit
-  the app. Theme and start-screen changes take effect on the next start.
+  the app. Saving applies screen options, preview toggles, and the theme to the
+  open screens immediately; the start screen takes effect on the next start.
 - `E` on Settings opens the loaded file in `$VISUAL`, then `$EDITOR`, falling
   back to `notepad` on Windows and `vi` when it exists. The file is created from
   the form when missing, and the TUI resumes on the same screen. A successful

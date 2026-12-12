@@ -201,6 +201,10 @@ func TestApplyReloadedUpdatesScreens(t *testing.T) {
 	cfg := config.Defaults()
 	cfg.UI.ShowHidden = true
 	cfg.UI.NerdFonts = true
+	cfg.UI.PreviewEnabled = true
+	cfg.UI.PreviewWidth = 45
+	cfg.UI.PreviewWordWrap = true
+	cfg.UI.PreviewLineNumbers = true
 	cfg.Analysis.MaxDepth = 7
 	cfg.Duplicates.Scope = "both"
 	cfg.Duplicates.MinSize = 2048
@@ -209,6 +213,10 @@ func TestApplyReloadedUpdatesScreens(t *testing.T) {
 	ApplyReloaded(explorer, ReloadedConfig{Config: cfg, Keys: keymap.Default()})
 	if !explorer.state.options.ShowHidden || !explorer.state.options.NerdFonts {
 		t.Fatal("explorer UI options were not applied")
+	}
+	if !explorer.state.preview.visible || explorer.state.options.PreviewWidth != 45 ||
+		!explorer.state.options.PreviewWordWrap || !explorer.state.options.PreviewLineNumbers {
+		t.Fatalf("explorer preview options = %+v", explorer.state.options)
 	}
 
 	duplicates := NewDuplicates(DuplicateOptions{Root: t.TempDir()}).(DuplicateFinder)

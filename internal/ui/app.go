@@ -179,6 +179,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.styles = theme.NewStyles(palette)
 		return m, nil
 	}
+	if saved, ok := msg.(screens.SettingsSaved); ok {
+		msg = screens.SettingsReloaded(saved)
+	}
 	if reloaded, ok := msg.(screens.SettingsReloaded); ok {
 		m.keys = reloaded.Keys
 		if palette, found := theme.Get(reloaded.Config.Theme); found {

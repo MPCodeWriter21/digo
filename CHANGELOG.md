@@ -103,6 +103,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   opens Statistics.
 - Right click in Explorer opens a context menu instead of navigating to the
   parent; the mouse back and forward buttons follow the Explorer history.
+- Saving the Settings form now applies the changed configuration to the open
+  screens immediately, so the preview toggles (word wrap, line numbers), width,
+  visibility, theme, and keymap no longer need a restart.
 
 ## [1.0.0] - 2026-12-11
 

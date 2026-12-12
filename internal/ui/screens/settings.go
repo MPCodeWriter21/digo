@@ -28,9 +28,11 @@ type SettingsOptions struct {
 	Keys         keymap.Map
 }
 
-// SettingsSaved reports a configuration that was validated and written.
+// SettingsSaved reports a configuration that was validated and written. The
+// router applies it live, the same way it applies an external reload.
 type SettingsSaved struct {
 	Config config.Config
+	Keys   keymap.Map
 }
 
 // SettingsReloaded reports a configuration file that was edited outside the
@@ -549,7 +551,8 @@ func (s SettingsScreen) saveForm() tea.Cmd {
 	state.original = form
 	state.err = nil
 	state.status = "Saved to " + state.path + "."
-	return func() tea.Msg { return SettingsSaved{Config: form} }
+	state.refreshKeys(form)
+	return func() tea.Msg { return SettingsSaved{Config: form, Keys: state.keys} }
 }
 
 func (s *settingsState) focused() (settingField, bool) {

@@ -34,6 +34,30 @@ func TestSettingsReloadedAppliesKeysAndTheme(t *testing.T) {
 	}
 }
 
+func TestSettingsSavedAppliesLive(t *testing.T) {
+	model := testModel()
+
+	keys, err := keymap.Build(map[string]map[string][]string{
+		"explorer": {"move_down": {"x"}},
+	})
+	if err != nil {
+		t.Fatalf("build keymap: %v", err)
+	}
+	cfg := config.Defaults()
+	cfg.Theme = "digo-light"
+	cfg.UI.PreviewWordWrap = true
+
+	updated, _ := model.Update(screens.SettingsSaved{Config: cfg, Keys: keys})
+	model = updated.(Model)
+
+	if got := model.keys.Resolve("explorer", "x"); got != "j" {
+		t.Fatalf("saved keymap resolved x to %q, want the move_down action", got)
+	}
+	if model.styles.Palette.Name != "digo-light" {
+		t.Fatalf("palette = %q, want digo-light", model.styles.Palette.Name)
+	}
+}
+
 func TestSettingsReloadedKeepsUnknownTheme(t *testing.T) {
 	model := testModel()
 	before := model.styles.Palette.Name

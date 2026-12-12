@@ -1,6 +1,6 @@
 # Apply saved Settings values to open screens without a restart
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: ui, settings
 
