@@ -1,6 +1,6 @@
 # Refresh the Explorer preview after a mouse click
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 75
 - TAGS: ui, explorer, preview, bug
 

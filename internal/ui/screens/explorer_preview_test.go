@@ -372,3 +372,29 @@ func TestExplorerPreviewRecolorsOnThemeChange(t *testing.T) {
 		t.Fatalf("prepared theme = %q, want %q", got, theme.Light.Name)
 	}
 }
+
+func TestExplorerPreviewFollowsMouseClick(t *testing.T) {
+	root := t.TempDir()
+	first := filepath.Join(root, "a.txt")
+	second := filepath.Join(root, "b.txt")
+	writeExplorerFile(t, first, "alpha")
+	writeExplorerFile(t, second, "beta")
+
+	screen := NewExplorer(ExplorerOptions{Root: root, PreviewEnabled: true, PreviewWidth: 40}).(FileExplorer)
+	screen = runScreenCommand(t, screen, screen.syncPreview()).(FileExplorer)
+	if screen.state.preview.data.path != first {
+		t.Fatalf("initial preview = %q, want %q", screen.state.preview.data.path, first)
+	}
+
+	next, command := screen.HandleMouse(testStyles(), 100, 24, MouseEvent{
+		X: 10, Y: 5, Button: MouseButtonLeft,
+	})
+	screen = runScreenCommand(t, next, command).(FileExplorer)
+	if screen.state.preview.data.path != second {
+		t.Fatalf("preview after click = %q, want %q", screen.state.preview.data.path, second)
+	}
+	view := screen.View(testStyles(), 100, 24)
+	if !strings.Contains(view, "beta") {
+		t.Fatalf("preview did not show the clicked file:\n%s", view)
+	}
+}

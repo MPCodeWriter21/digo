@@ -103,6 +103,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Explorer preview now follows the cursor after a mouse click, double
+  click, or wheel scroll. The router calls the mouse handler directly, so the
+  preview refresh that keyboard navigation gets from `Update` now also runs
+  after a mouse event.
 - `media-name-fuzzy` no longer groups different episodes of the same series.
   The matcher extracts season and episode identity from names such as
   `Show.S01E02`, `Show - 1x02`, `Show Season 2 - 03`, `2nd Season - 03`,

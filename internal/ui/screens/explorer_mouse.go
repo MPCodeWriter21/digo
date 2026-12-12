@@ -8,8 +8,20 @@ import (
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
 
-// HandleMouse implements MouseHandler for the file explorer.
+// HandleMouse implements MouseHandler for the file explorer. The router sends
+// mouse events here instead of through Update, so the preview refresh that
+// Update performs is repeated after the handler moves the cursor.
 func (e FileExplorer) HandleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
+	next, command := e.handleMouse(styles, width, height, event)
+	explorer, ok := next.(FileExplorer)
+	if !ok {
+		return next, command
+	}
+	return explorer, tea.Batch(command, explorer.syncPreview())
+}
+
+// handleMouse applies one mouse event and returns the updated screen.
+func (e FileExplorer) handleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	state := e.state
 	if state.deleting {
 		return e, nil
