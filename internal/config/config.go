@@ -111,6 +111,8 @@ type UIConfig struct {
 	PreviewWordWrap bool `toml:"preview_word_wrap"`
 	// PreviewLineNumbers shows gutter line numbers for text previews.
 	PreviewLineNumbers bool `toml:"preview_line_numbers"`
+	// PreviewSyntax colors recognized source and configuration files.
+	PreviewSyntax bool `toml:"preview_syntax"`
 	// PreviewMaxBytes caps how much of a text file the preview reads. Zero
 	// uses DefaultPreviewMaxBytes.
 	PreviewMaxBytes int64 `toml:"preview_max_bytes"`
@@ -229,6 +231,7 @@ func Defaults() Config {
 			PreviewWidth:       DefaultPreviewWidth,
 			PreviewWordWrap:    false,
 			PreviewLineNumbers: false,
+			PreviewSyntax:      true,
 			PreviewMaxBytes:    DefaultPreviewMaxBytes,
 		},
 		Analysis: AnalysisConfig{

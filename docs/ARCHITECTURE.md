@@ -39,6 +39,7 @@ process itself. `Manager.CloseAll` runs on exit and kills every shell.
 | `internal/explorer` | Directory listing, sorting, type labels, and parent navigation. |
 | `internal/fileops` | Recursive copy, cross-device move, and unique destination names. |
 | `internal/info` | File metadata, content probes, and on-demand SHA-256. |
+| `internal/highlight` | Chroma syntax highlighting colored from the active palette. |
 | `internal/keymap` | Built-in key bindings, user overrides, and conflict checks. |
 | `internal/ui/screens/overview.go` | Combined summary over every analyzer. |
 | `internal/system` | Read-only hardware, disk, and network inventory. |

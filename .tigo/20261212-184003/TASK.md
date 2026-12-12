@@ -1,6 +1,6 @@
 # Add syntax highlighting to the Explorer preview
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 55
 - TAGS: ui, explorer, preview
 

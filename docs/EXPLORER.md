@@ -229,11 +229,14 @@ batch operation for the rest of the session.
 again. The panel follows the cursor. Text files show the first part of the
 file, truncated at the panel edge by default; `ui.preview_word_wrap` wraps
 long lines instead. `ui.preview_line_numbers` adds a gutter with the source
-line numbers. The read stops at `ui.preview_max_bytes` (1 MiB by default) and
-a notice names the real size, so a huge file never fills memory. Binary files
-show name, type, size, MIME, probe fields, and a short note instead of
-content. Directories show the immediate entry count, the file and directory
-split, and the first ten children with their sizes.
+line numbers. Recognized source and configuration files are syntax highlighted
+with the active palette and the panel title names the detected language;
+`ui.preview_syntax = false` turns the coloring off. The read stops at
+`ui.preview_max_bytes` (1 MiB by default) and a notice names the real size, so
+a huge file never fills memory. Binary files show name, type, size, MIME, probe
+fields, and a short note instead of content. Directories show the immediate
+entry count, the file and directory split, and the first ten children with
+their sizes.
 
 `ctrl+p` moves the keyboard into the panel, where `j`/`k`, the arrows,
 `pgup`/`pgdown`, `g`/`G`, and the wheel scroll the content. `esc` or `ctrl+p`

@@ -15,6 +15,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/MPCodeWriter21/digo-tui/internal/config"
+	"github.com/MPCodeWriter21/digo-tui/internal/highlight"
 	"github.com/MPCodeWriter21/digo-tui/internal/info"
 	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
@@ -52,9 +53,16 @@ type previewDirEntry struct {
 type previewData struct {
 	path      string
 	kind      string
+	raw       []string
 	lines     []string
+	language  string
 	truncated bool
 	err       error
+
+	// preparedTheme and preparedSyntax record the palette style already
+	// applied to lines, so a theme switch can recolor without reloading.
+	preparedTheme  string
+	preparedSyntax bool
 }
 
 // previewState holds the panel state. The loaded data is replaced
@@ -92,8 +100,9 @@ func (p *previewState) reset() {
 	p.visibleRows = 0
 }
 
-// start loads path asynchronously. A newer load invalidates the older one.
-func (p *previewState) start(path string, maxBytes int64) tea.Cmd {
+// start loads path asynchronously. A newer load invalidates the older one. The
+// palette and syntax flag color the text in the loader goroutine.
+func (p *previewState) start(path string, maxBytes int64, syntax bool, palette theme.Palette) tea.Cmd {
 	p.run++
 	p.path = path
 	p.loading = true
@@ -106,7 +115,8 @@ func (p *previewState) start(path string, maxBytes int64) tea.Cmd {
 	p.scroll = 0
 	run := p.run
 	return func() tea.Msg {
-		return previewEvent{owner: Explorer, run: run, path: path, data: loadPreview(path, maxBytes)}
+		data := preparePreview(loadPreview(path, maxBytes), syntax, palette)
+		return previewEvent{owner: Explorer, run: run, path: path, data: data}
 	}
 }
 
@@ -256,7 +266,7 @@ func (e FileExplorer) syncPreview() tea.Cmd {
 	if path == preview.path {
 		return nil
 	}
-	return preview.start(path, state.options.PreviewMaxBytes)
+	return preview.start(path, state.options.PreviewMaxBytes, state.options.PreviewSyntax, state.options.Palette)
 }
 
 // togglePreview shows or hides the panel. Showing keeps the listing focus.
@@ -377,12 +387,49 @@ func (e FileExplorer) joinPreviewSplit(styles theme.Styles, base string, listWid
 	return strings.Join(baseLines, "\n")
 }
 
+// preparePreview applies the palette syntax style to a loaded text preview.
+// Plain text, directories, and binary previews keep their lines untouched.
+func preparePreview(data previewData, syntax bool, palette theme.Palette) previewData {
+	data.preparedTheme = palette.Name
+	data.preparedSyntax = syntax
+	data.language = ""
+	if data.raw != nil {
+		data.lines = data.raw
+	}
+	if !syntax || data.kind != "text" || len(data.raw) == 0 {
+		return data
+	}
+	if lines, language := highlight.Lines(data.path, data.raw, palette); lines != nil {
+		data.lines = lines
+		data.language = language
+	}
+	return data
+}
+
+// refreshHighlight recolors a loaded text preview when the theme or the syntax
+// setting changed. The raw lines stay available, so no file read is repeated.
+func (p *previewState) refreshHighlight(syntax bool, palette theme.Palette) {
+	if p.data.kind != "text" || len(p.data.raw) == 0 {
+		return
+	}
+	if p.data.preparedTheme == palette.Name && p.data.preparedSyntax == syntax {
+		return
+	}
+	p.data = preparePreview(p.data, syntax, palette)
+	p.wrapped = nil
+	p.lineNumbers = nil
+	p.wrapWidth = 0
+	p.wrapEnabled = false
+	p.wrapTruncated = false
+}
+
 // renderPreviewFrame draws the panel at an exact outer size.
 func (e FileExplorer) renderPreviewFrame(styles theme.Styles, boxWidth, boxHeight int) string {
 	preview := &e.state.preview
 	if !preview.visible {
 		return ""
 	}
+	preview.refreshHighlight(e.state.options.PreviewSyntax, styles.Palette)
 	innerWidth := maxInt(1, boxWidth-6)
 	bodyHeight := maxInt(1, boxHeight-5)
 
@@ -459,8 +506,11 @@ func (p *previewState) kindLabel() string {
 	case "":
 		label = "file"
 	case "text":
+		if p.data.language != "" {
+			label = "text · " + p.data.language
+		}
 		if p.data.truncated || p.wrapTruncated {
-			label = "text (truncated)"
+			label += " (truncated)"
 		}
 	case "directory":
 		label = "directory"
@@ -528,6 +578,7 @@ func loadPreview(path string, maxBytes int64) previewData {
 				"[preview limited to %s of %s]",
 				info.FormatSize(maxBytes), info.FormatSize(metadata.Size)))
 		}
+		data.raw = data.lines
 		return data
 	}
 

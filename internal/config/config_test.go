@@ -66,6 +66,9 @@ func TestDefaults(t *testing.T) {
 	if cfg.UI.PreviewLineNumbers {
 		t.Fatal("preview line numbers should default to false")
 	}
+	if !cfg.UI.PreviewSyntax {
+		t.Fatal("preview syntax highlighting should default to true")
+	}
 	if !cfg.Delete.UseTrash {
 		t.Fatal("trash deletion should default to true")
 	}

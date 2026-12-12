@@ -47,6 +47,10 @@ type ExplorerOptions struct {
 	PreviewWordWrap bool
 	// PreviewLineNumbers shows gutter line numbers for text previews.
 	PreviewLineNumbers bool
+	// PreviewSyntax colors recognized source and configuration files.
+	PreviewSyntax bool
+	// Palette is the active theme palette used to color previews.
+	Palette theme.Palette
 	// PreviewMaxBytes caps how much of a text file the preview reads.
 	PreviewMaxBytes int64
 }

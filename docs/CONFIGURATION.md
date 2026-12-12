@@ -29,6 +29,7 @@ project-local file wins over the user file.
 | `ui.preview_width` | int | `30` | Preview panel width as a percent of the screen, 15 to 60. |
 | `ui.preview_word_wrap` | bool | `false` | Wrap long preview lines. `false` truncates them at the panel edge. |
 | `ui.preview_line_numbers` | bool | `false` | Show gutter line numbers for text previews. |
+| `ui.preview_syntax` | bool | `true` | Color recognized source and configuration files. Colors come from the active palette. |
 | `ui.preview_max_bytes` | int | `1048576` | How much of a text file the preview reads. `0` uses 1 MiB. |
 | `ui.theme_dir` | string | user config `themes/` | Directory of custom palette TOML files. See [THEMES.md](THEMES.md). |
 | `analysis.max_depth` | int | `0` | Directory recursion limit; `0` means unlimited. |

@@ -88,6 +88,7 @@ var settingFields = []settingField{
 	{Key: "ui.preview_width", Label: "Preview width", Kind: settingInt, Hint: "percent of the screen, 15 to 60; left/right adjust by 5"},
 	{Key: "ui.preview_word_wrap", Label: "Preview word wrap", Kind: settingBool, Hint: "space wraps long preview lines instead of truncating them"},
 	{Key: "ui.preview_line_numbers", Label: "Preview line numbers", Kind: settingBool, Hint: "space shows gutter line numbers for text previews"},
+	{Key: "ui.preview_syntax", Label: "Preview syntax", Kind: settingBool, Hint: "space colors recognized source and configuration files"},
 	{Key: "ui.preview_max_bytes", Label: "Preview byte cap", Kind: settingInt, Hint: "bytes read from a text file; 0 uses 1 MiB"},
 	{Key: "analysis.max_depth", Label: "Scan depth", Kind: settingInt, Hint: "0 means unlimited; left/right adjust by one"},
 	{Key: "analysis.workers", Label: "Scan workers", Kind: settingInt, Hint: "0 means one per CPU; left/right adjust by one"},
@@ -594,6 +595,8 @@ func (s *settingsState) toggle(field settingField) {
 		s.form.UI.PreviewWordWrap = !s.form.UI.PreviewWordWrap
 	case "ui.preview_line_numbers":
 		s.form.UI.PreviewLineNumbers = !s.form.UI.PreviewLineNumbers
+	case "ui.preview_syntax":
+		s.form.UI.PreviewSyntax = !s.form.UI.PreviewSyntax
 	case "duplicates.media_fuzzy":
 		s.form.Duplicates.MediaFuzzy = !s.form.Duplicates.MediaFuzzy
 	case "duplicates.cross_extension":
@@ -861,6 +864,8 @@ func (s *settingsState) display(field settingField) string {
 		return onOff(s.form.UI.PreviewWordWrap)
 	case "ui.preview_line_numbers":
 		return onOff(s.form.UI.PreviewLineNumbers)
+	case "ui.preview_syntax":
+		return onOff(s.form.UI.PreviewSyntax)
 	case "ui.preview_max_bytes":
 		if s.form.UI.PreviewMaxBytes == 0 {
 			return fmt.Sprintf("default (%s)", humanBytes(config.DefaultPreviewMaxBytes))

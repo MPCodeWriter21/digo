@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Explorer preview syntax highlights recognized source and configuration
+  files with the active palette and shows the detected language in the panel
+  title. `ui.preview_syntax` (default `true`) turns the coloring off. The style
+  is rebuilt when the theme changes, and unknown file types stay plain text.
 - `ctrl+o` in the Overview, Duplicate finder, and Temp files tabs shows the
   focused file, directory, or directory copy in the Explorer tab. The Explorer
   opens the parent directory, clears filters and search, dismisses transient

@@ -9,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
+	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
 
 // runScreenCommand runs a command tree and feeds every produced message back
@@ -312,5 +313,62 @@ func TestExplorerPreviewConfigValues(t *testing.T) {
 	}
 	if width, ok := screen.(FileExplorer).previewPanelSplit(120, 20); !ok || width != 30 {
 		t.Fatalf("panel width = %d (%v), want 30", width, ok)
+	}
+}
+
+func TestExplorerPreviewHighlightsGoFile(t *testing.T) {
+	root := t.TempDir()
+	writeExplorerFile(t, filepath.Join(root, "main.go"), "package main\n\nfunc main() {}\n")
+	screen := NewExplorer(ExplorerOptions{
+		Root:          root,
+		PreviewWidth:  60,
+		PreviewSyntax: true,
+		Palette:       theme.Dark,
+	})
+	screen = pressPreviewKey(t, screen, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+
+	view := screen.View(testStyles(), 120, 20)
+	if !strings.Contains(view, "text · Go") {
+		t.Fatalf("preview did not name the language:\n%s", view)
+	}
+	for _, want := range []string{"package main", "func main"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("preview missing %q:\n%s", want, view)
+		}
+	}
+	explorer := screen.(FileExplorer)
+	if explorer.state.preview.data.language != "Go" {
+		t.Fatalf("language = %q, want Go", explorer.state.preview.data.language)
+	}
+}
+
+func TestExplorerPreviewSyntaxOffKeepsPlainText(t *testing.T) {
+	root := t.TempDir()
+	writeExplorerFile(t, filepath.Join(root, "main.go"), "package main\n")
+	screen := NewExplorer(ExplorerOptions{Root: root, PreviewWidth: 60, Palette: theme.Dark})
+	screen = pressPreviewKey(t, screen, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+
+	view := screen.View(testStyles(), 120, 20)
+	if strings.Contains(view, "text · Go") {
+		t.Fatalf("syntax highlighting ran while disabled:\n%s", view)
+	}
+}
+
+func TestExplorerPreviewRecolorsOnThemeChange(t *testing.T) {
+	root := t.TempDir()
+	writeExplorerFile(t, filepath.Join(root, "main.go"), "package main\n")
+	screen := NewExplorer(ExplorerOptions{
+		Root:          root,
+		PreviewWidth:  60,
+		PreviewSyntax: true,
+		Palette:       theme.Dark,
+	})
+	screen = pressPreviewKey(t, screen, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+
+	_ = screen.View(testStyles(), 120, 20)
+	lightStyles := theme.NewStyles(theme.Light)
+	_ = screen.View(lightStyles, 120, 20)
+	if got := screen.(FileExplorer).state.preview.data.preparedTheme; got != theme.Light.Name {
+		t.Fatalf("prepared theme = %q, want %q", got, theme.Light.Name)
 	}
 }

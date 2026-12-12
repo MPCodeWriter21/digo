@@ -158,6 +158,8 @@ func Run(opts Options) error {
 			PreviewWidth:       cfg.UI.PreviewWidth,
 			PreviewWordWrap:    cfg.UI.PreviewWordWrap,
 			PreviewLineNumbers: cfg.UI.PreviewLineNumbers,
+			PreviewSyntax:      cfg.UI.PreviewSyntax,
+			Palette:            palette,
 			PreviewMaxBytes:    cfg.UI.PreviewMaxBytes,
 		},
 		Overview: screens.OverviewOptions{

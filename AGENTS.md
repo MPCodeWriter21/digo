@@ -62,6 +62,7 @@ internal/explorer/   file explorer: listing, navigation, sorting
 internal/analyzer/   analysis engine: walker, duplicate finder,
                      temp-file finder, type statistics
 internal/filters/    include/exclude filter engine (pre + post analysis)
+internal/highlight/  palette-colored syntax highlighting for previews
 internal/trash/      cross-platform trash/delete backends
 internal/config/     TOML config load/save, defaults
 internal/platform/   OS-specific path/platform helpers
