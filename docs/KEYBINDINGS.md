@@ -23,8 +23,8 @@ Mouse reporting is on by default; set `ui.mouse = false` to turn it off.
 | Click a tab | Activate that tab. When the bar overflows, the compact tab cycles to the next tab on a click. |
 | Wheel over the tab bar | Cycle tabs; wheel down goes forward. |
 | Wheel over the content | Scroll the active list by a small page step. |
-| Click a list row | Select it. In Settings it moves the focused field. |
-| Double click a row | Run the row's primary action: open in Explorer, file info in Duplicates and Temp files, activate the field in Settings. |
+| Click a list row | Select it. In Settings it moves the focused field or section header. |
+| Double click a row | Run the row's primary action: open in Explorer, file info in Duplicates and Temp files, activate the field or fold the section in Settings. |
 | Click an action chip | Run that chip. Every tab paints one row of `[bracketed]` chips under the status line. |
 | Right click in Explorer | Open the Explorer context menu at the pointer. It offers open, history, parent, reload, analyze, copy path, info, edit, rename, new folder, new file, and delete. `esc` or a click outside closes it. |
 | Mouse back / forward button | Move through the Explorer history. |
@@ -83,7 +83,7 @@ Action names by screen:
 | `duplicates` | `scan`, `cancel`, `min_size`, `rules`, `scope`, `select_one_copy`, `select_all_but_newest`, `move_down`, `move_up`, `first`, `last`, `select`, `select_all`, `clear`, `copy_path`, `copy_selected`, `reveal`, `reveal_in_explorer`, `info`, `next_group`, `previous_group`, `delete`, `rename`, `move`, `undo` |
 | `temp` | `scan`, `cancel`, `move_down`, `move_up`, `first`, `last`, `select`, `select_all`, `clear`, `copy_path`, `copy_selected`, `reveal`, `reveal_in_explorer`, `info`, `next_group`, `previous_group`, `delete`, `rename`, `move`, `undo` |
 | `stats` | `scan`, `cancel`, `toggle_tree`, `sort_by`, `move_down`, `move_up`, `first`, `last` |
-| `settings` | `move_down`, `move_up`, `first`, `last`, `activate`, `toggle`, `decrease`, `increase`, `save`, `defaults`, `revert`, `edit_file` |
+| `settings` | `move_down`, `move_up`, `first`, `last`, `previous_group`, `next_group`, `filter`, `activate`, `toggle`, `decrease`, `increase`, `save`, `defaults`, `revert`, `edit_file` |
 | `system` | `refresh`, `move_down`, `move_up`, `first`, `last`, `page_down`, `page_up` |
 
 Modal editing keys (typing a name, a path, or a filter) are fixed and are not
@@ -237,14 +237,27 @@ The rule editor keys are fixed:
 | Key | Action |
 | --- | --- |
 | `j` / `k` | Move down / up |
-| `g` / `G` | First / last field |
-| `enter` | Edit a value, open the theme picker, cycle a choice, or toggle a boolean |
-| `space` | Toggle a boolean |
+| `g` / `G` | First / last row |
+| `[` / `]` | Jump to the previous / next section |
+| `/` | Filter settings by label, key, hint, section, or value |
+| `enter` | Edit a value, open the theme picker, cycle a choice, toggle a boolean, or fold a section |
+| `space` | Toggle a boolean or fold a section |
 | `left` / `right` | Cycle a choice or adjust a number |
 | `s` | Validate and save to the loaded config file |
 | `r` | Load defaults without saving |
-| `esc` | Revert to the last saved configuration |
+| `esc` | Clear the filter, or revert to the last saved configuration |
 | `E` | Open the loaded config file in `$VISUAL`/`$EDITOR`, then reload it |
+
+The form is split into collapsible sections: Interface, Explorer, Analysis,
+Duplicates, Temp files, Terminal, and Deletion. A folded section keeps its
+header row so it can be opened again, and the cursor skips its fields.
+
+Filtering is live while the prompt is open and matches labels, keys, hints,
+section names, and current values. `enter` keeps the filter applied so the
+arrows can still edit values; `esc` inside the prompt, or `esc` on the list,
+clears it. A filter ignores folded sections so every match stays reachable.
+
+Changed fields carry a `•` marker and the footer counts them in `s save (N)`.
 
 The `Keybindings` row is read-only. It reports how many actions are overridden
 and points at the loaded config file; see [Custom keybindings](#custom-keybindings).

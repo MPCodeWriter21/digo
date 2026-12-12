@@ -90,6 +90,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Settings tab groups its fields into collapsible sections — Interface,
+  Explorer, Analysis, Duplicates, Temp files, Terminal, and Deletion — with
+  `/` live filtering, `[` and `]` section jumps, a pinned header while
+  scrolling, `•` markers on unsaved fields, a save count in the footer, and
+  colored `on`/`off` values. Header rows respond to `enter`, `space`, and
+  double click, and the filter ignores folded sections so every match stays
+  reachable.
 - Every tab paints a clickable action row in place of the old blank spacer:
   `[back] [forward] [up] [reload] [analyze] [menu]` in Explorer and
   `[scan] [cancel]` plus tab options in Duplicates, Temp files, Statistics, and

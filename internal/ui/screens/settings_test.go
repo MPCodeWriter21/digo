@@ -44,6 +44,27 @@ func runeKey(value rune) tea.KeyMsg {
 	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{value}}
 }
 
+// focusedSettingKey names the field under the cursor, or "" on a group header.
+func focusedSettingKey(screen SettingsScreen) string {
+	field, ok := screen.state.focused()
+	if !ok {
+		return ""
+	}
+	return field.Key
+}
+
+// navigateToSetting walks down the visible rows until key owns the cursor.
+func navigateToSetting(t *testing.T, screen SettingsScreen, key string) SettingsScreen {
+	t.Helper()
+	for index := 0; index < 200 && focusedSettingKey(screen) != key; index++ {
+		screen = pressKey(t, screen, runeKey('j'))
+	}
+	if got := focusedSettingKey(screen); got != key {
+		t.Fatalf("could not focus %q, cursor on %q", key, got)
+	}
+	return screen
+}
+
 func TestSettingsCyclesThemeAndStartScreen(t *testing.T) {
 	screen, _ := settingsScreen(t)
 	screen = pressKey(t, screen, runeKey('j'))
@@ -105,18 +126,14 @@ func TestSettingsThemePickerPreviewsWithoutCommitting(t *testing.T) {
 
 func TestSettingsTogglesAndEditsValues(t *testing.T) {
 	screen, _ := settingsScreen(t)
-	for settingFields[screen.state.cursor].Key != "ui.show_hidden" {
-		screen = pressKey(t, screen, runeKey('j'))
-	}
+	screen = navigateToSetting(t, screen, "ui.show_hidden")
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeySpace})
 	if !screen.state.form.UI.ShowHidden {
 		t.Fatal("show hidden did not toggle")
 	}
 
 	// Jump to the minimum-size row and type an exact value.
-	for screen.state.cursor < len(settingFields)-1 && settingFields[screen.state.cursor].Key != "duplicates.min_size" {
-		screen = pressKey(t, screen, runeKey('j'))
-	}
+	screen = navigateToSetting(t, screen, "duplicates.min_size")
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
 	if !screen.state.editing {
 		t.Fatal("enter did not start editing")
@@ -133,9 +150,7 @@ func TestSettingsTogglesAndEditsValues(t *testing.T) {
 
 func TestSettingsRejectsInvalidValueWithoutSaving(t *testing.T) {
 	screen, saved := settingsScreen(t)
-	for settingFields[screen.state.cursor].Key != "duplicates.fuzzy_threshold" {
-		screen = pressKey(t, screen, runeKey('j'))
-	}
+	screen = navigateToSetting(t, screen, "duplicates.fuzzy_threshold")
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
 	screen.state.input = "2"
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
@@ -199,9 +214,7 @@ func TestSettingsReportsSaveFailure(t *testing.T) {
 
 func TestSettingsEditTextStartsFromCurrentValue(t *testing.T) {
 	screen, _ := settingsScreen(t)
-	for settingFields[screen.state.cursor].Key != "temp.patterns" {
-		screen = pressKey(t, screen, runeKey('j'))
-	}
+	screen = navigateToSetting(t, screen, "temp.patterns")
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
 	if !screen.state.editing {
 		t.Fatal("list field did not enter edit mode")
@@ -216,7 +229,7 @@ func TestSettingsEditTextStartsFromCurrentValue(t *testing.T) {
 
 func TestSettingsShowsReadOnlyKeymap(t *testing.T) {
 	screen, _ := settingsScreen(t)
-	screen = pressKey(t, screen, runeKey('G'))
+	screen = navigateToSetting(t, screen, "keymap")
 	view := screen.View(testStyles(), 100, 30)
 	if !strings.Contains(view, "Keybindings") {
 		t.Fatalf("keymap field missing:\n%s", view)
@@ -268,9 +281,7 @@ func TestThemePickerScrollsLongList(t *testing.T) {
 
 func TestSettingsEditsOverviewRows(t *testing.T) {
 	screen, _ := settingsScreen(t)
-	for settingFields[screen.state.cursor].Key != "analysis.overview_top" {
-		screen = pressKey(t, screen, runeKey('j'))
-	}
+	screen = navigateToSetting(t, screen, "analysis.overview_top")
 	before := screen.state.form.Analysis.OverviewTop
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyRight})
 	if got := screen.state.form.Analysis.OverviewTop; got != before+1 {
@@ -323,5 +334,183 @@ func TestThemePickerKeepsRowTextIntact(t *testing.T) {
 	view := ansi.Strip(screen.View(testStyles(), 80, 16))
 	if !strings.Contains(view, "digo-light") || !strings.Contains(view, "Default light palette") {
 		t.Fatalf("picker row lost its text:\n%s", view)
+	}
+}
+
+func TestSettingsGroupsCollapseAndJump(t *testing.T) {
+	screen, _ := settingsScreen(t)
+	entries := screen.state.entries()
+	if len(entries) == 0 || !entries[0].header() {
+		t.Fatalf("first row is not a group header: %#v", entries)
+	}
+	if !strings.Contains(screen.View(testStyles(), 100, 30), "▾ Interface (") {
+		t.Fatal("expanded header is missing")
+	}
+
+	// Fold the first group and confirm its fields disappear.
+	screen = pressKey(t, screen, runeKey('k'))
+	if entry, ok := screen.state.focusedEntry(); !ok || !entry.header() {
+		t.Fatalf("k did not reach the header: %#v", entry)
+	}
+	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
+	if !screen.state.collapsed["interface"] {
+		t.Fatal("enter did not fold the group")
+	}
+	for _, entry := range screen.state.entries() {
+		if entry.groupIndex == 0 && !entry.header() {
+			t.Fatal("folded group still lists its fields")
+		}
+	}
+	if !strings.Contains(screen.View(testStyles(), 100, 30), "▸ Interface (") {
+		t.Fatal("folded header is missing")
+	}
+
+	// ] jumps to the next visible header without unfolding anything.
+	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{']'}})
+	entry, ok := screen.state.focusedEntry()
+	if !ok || !entry.header() || settingGroups[entry.groupIndex].Key != "explorer" {
+		t.Fatalf("] focused %#v, want the Explorer header", entry)
+	}
+	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'['}})
+	entry, ok = screen.state.focusedEntry()
+	if !ok || !entry.header() || settingGroups[entry.groupIndex].Key != "interface" {
+		t.Fatalf("[ focused %#v, want the Interface header", entry)
+	}
+}
+
+func TestSettingsFilterFindsAndClears(t *testing.T) {
+	screen, _ := settingsScreen(t)
+	screen = pressKey(t, screen, runeKey('/'))
+	if !screen.state.filtering {
+		t.Fatal("/ did not open the filter prompt")
+	}
+	for _, char := range "pvwd" {
+		screen = pressKey(t, screen, runeKey(char))
+	}
+	keys := make([]string, 0, 4)
+	for _, entry := range screen.state.entries() {
+		if !entry.header() {
+			keys = append(keys, settingGroups[entry.groupIndex].Fields[entry.fieldIndex].Key)
+		}
+	}
+	want := "ui.preview_width"
+	found := false
+	for _, key := range keys {
+		if key == want {
+			found = true
+		}
+		if key == "theme" || strings.HasPrefix(key, "duplicates.") {
+			t.Fatalf("filter matched %q", key)
+		}
+	}
+	if !found {
+		t.Fatalf("filter matches = %v, want %q", keys, want)
+	}
+	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
+	if screen.state.filtering || screen.state.filter != "pvwd" {
+		t.Fatalf("filter = %q, filtering=%v", screen.state.filter, screen.state.filtering)
+	}
+	view := screen.View(testStyles(), 100, 30)
+	if !strings.Contains(view, "Preview width") || !strings.Contains(view, "Filter: pvwd") {
+		t.Fatalf("filtered view is missing the match or the filter line:\n%s", view)
+	}
+
+	// esc clears the committed filter before it reverts the form.
+	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEsc})
+	if screen.state.filter != "" {
+		t.Fatalf("esc left the filter %q", screen.state.filter)
+	}
+	if len(screen.state.entries()) <= len(keys) {
+		t.Fatal("clearing the filter did not restore the full list")
+	}
+}
+
+func TestSettingsFilterIgnoresFoldedGroups(t *testing.T) {
+	screen, _ := settingsScreen(t)
+	screen.state.collapsed["interface"] = true
+	screen = pressKey(t, screen, runeKey('/'))
+	for _, char := range "theme" {
+		screen = pressKey(t, screen, runeKey(char))
+	}
+	found := false
+	for _, entry := range screen.state.entries() {
+		if entry.header() {
+			continue
+		}
+		if settingGroups[entry.groupIndex].Fields[entry.fieldIndex].Key == "theme" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("filter did not reach a field inside a folded group")
+	}
+}
+
+func TestSettingsMarksUnsavedChanges(t *testing.T) {
+	screen, _ := settingsScreen(t)
+	screen = navigateToSetting(t, screen, "ui.show_hidden")
+	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeySpace})
+	view := screen.View(testStyles(), 100, 30)
+	if !strings.Contains(view, "•") {
+		t.Fatalf("changed field is not marked:\n%s", view)
+	}
+	if !strings.Contains(view, "s save (1)") {
+		t.Fatalf("footer does not count the change:\n%s", view)
+	}
+	screen.state.form = screen.state.original
+	if got := screen.state.changedCount(); got != 0 {
+		t.Fatalf("changed count after revert = %d, want 0", got)
+	}
+}
+
+func TestSettingsPinsScrolledGroupHeader(t *testing.T) {
+	screen, _ := settingsScreen(t)
+	for index := 0; index < 60; index++ {
+		screen = pressKey(t, screen, runeKey('j'))
+	}
+	view := screen.View(testStyles(), 100, 10)
+	if !strings.Contains(view, "pinned") {
+		t.Fatalf("scrolled view has no pinned header:\n%s", view)
+	}
+}
+
+func TestSettingsMouseClicksHeadersAndFields(t *testing.T) {
+	screen, _ := settingsScreen(t)
+	_, top, _, _ := screen.state.layout(30)
+
+	next, _ := screen.HandleMouse(testStyles(), 100, 30, MouseEvent{
+		X: 10, Y: top, Button: MouseButtonLeft,
+	})
+	screen = next.(SettingsScreen)
+	entry, ok := screen.state.focusedEntry()
+	if !ok || !entry.header() || entry.groupIndex != 0 {
+		t.Fatalf("single click focused %#v, want the first header", entry)
+	}
+
+	next, _ = screen.HandleMouse(testStyles(), 100, 30, MouseEvent{
+		X: 10, Y: top, Button: MouseButtonLeft, Double: true,
+	})
+	screen = next.(SettingsScreen)
+	if !screen.state.collapsed["interface"] {
+		t.Fatal("double click did not fold the header")
+	}
+
+	next, _ = screen.HandleMouse(testStyles(), 100, 30, MouseEvent{
+		X: 10, Y: top + 1, Button: MouseButtonLeft,
+	})
+	screen = next.(SettingsScreen)
+	entry, ok = screen.state.focusedEntry()
+	if !ok || !entry.header() || entry.groupIndex != 1 {
+		t.Fatalf("click on row below folded header focused %#v", entry)
+	}
+
+	// The row after the Explorer header is its first field.
+	next, _ = screen.HandleMouse(testStyles(), 100, 30, MouseEvent{
+		X: 10, Y: top + 2, Button: MouseButtonLeft,
+	})
+	screen = next.(SettingsScreen)
+	entry, ok = screen.state.focusedEntry()
+	if !ok || entry.header() || settingGroups[entry.groupIndex].Fields[entry.fieldIndex].Key != "ui.show_hidden" {
+		t.Fatalf("click below the Explorer header focused %#v", entry)
 	}
 }

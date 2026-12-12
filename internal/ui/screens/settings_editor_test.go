@@ -192,7 +192,7 @@ func TestSettingsViewShowsConfigPathAndEditKey(t *testing.T) {
 	if !strings.Contains(view, filepath.Join(dir, "config.toml")) {
 		t.Fatalf("view missing config path:\n%s", view)
 	}
-	if !strings.Contains(view, "E edit config") {
+	if !strings.Contains(view, "(E opens it in $VISUAL/$EDITOR)") {
 		t.Fatalf("view missing the edit hint:\n%s", view)
 	}
 }

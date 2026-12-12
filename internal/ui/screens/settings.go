@@ -77,38 +77,87 @@ type settingField struct {
 	Hint  string
 }
 
-var settingFields = []settingField{
-	{Key: "theme", Label: "Theme", Kind: settingChoice, Hint: "enter opens the theme picker with live preview"},
-	{Key: "ui.theme_dir", Label: "Theme directory", Kind: settingText, Hint: "custom palette TOML files; empty uses the user config dir/themes"},
-	{Key: "start_screen", Label: "Start screen", Kind: settingChoice, Hint: "left/right cycles the startup tab"},
-	{Key: "ui.show_hidden", Label: "Show hidden", Kind: settingBool, Hint: "space toggles hidden files in the Explorer"},
-	{Key: "ui.nerd_fonts", Label: "Nerd fonts", Kind: settingBool, Hint: "space toggles nerd font icons"},
-	{Key: "ui.mouse", Label: "Mouse", Kind: settingBool, Hint: "space toggles mouse support; restart digo after saving"},
-	{Key: "ui.preview_enabled", Label: "Preview panel", Kind: settingBool, Hint: "space opens the file preview on startup"},
-	{Key: "ui.preview_width", Label: "Preview width", Kind: settingInt, Hint: "percent of the screen, 15 to 60; left/right adjust by 5"},
-	{Key: "ui.preview_word_wrap", Label: "Preview word wrap", Kind: settingBool, Hint: "space wraps long preview lines instead of truncating them"},
-	{Key: "ui.preview_line_numbers", Label: "Preview line numbers", Kind: settingBool, Hint: "space shows gutter line numbers for text previews"},
-	{Key: "ui.preview_syntax", Label: "Preview syntax", Kind: settingBool, Hint: "space colors recognized source and configuration files"},
-	{Key: "ui.preview_max_bytes", Label: "Preview byte cap", Kind: settingInt, Hint: "bytes read from a text file; 0 uses 1 MiB"},
-	{Key: "analysis.max_depth", Label: "Scan depth", Kind: settingInt, Hint: "0 means unlimited; left/right adjust by one"},
-	{Key: "analysis.workers", Label: "Scan workers", Kind: settingInt, Hint: "0 means one per CPU; left/right adjust by one"},
-	{Key: "analysis.overview_top", Label: "Overview rows", Kind: settingInt, Hint: "file types, largest files, and special directories listed"},
-	{Key: "duplicates.strategy", Label: "Duplicate strategy", Kind: settingChoice, Hint: "left/right cycles the matching strategy"},
-	{Key: "duplicates.rules", Label: "Duplicate rules", Kind: settingReadOnly, Hint: "read-only here; press R in the Duplicates tab to edit and run rules"},
-	{Key: "duplicates.scope", Label: "Duplicate scope", Kind: settingChoice, Hint: "left/right cycles files, directories, or both"},
-	{Key: "duplicates.sample_bytes", Label: "Sample bytes", Kind: settingInt, Hint: "bytes sampled per end; enter accepts suffixes"},
-	{Key: "duplicates.min_size", Label: "Minimum size", Kind: settingInt, Hint: "smaller files are skipped; enter accepts suffixes"},
-	{Key: "duplicates.media_fuzzy", Label: "Media fuzzy", Kind: settingBool, Hint: "space enables similar-title matching for media-name"},
-	{Key: "duplicates.fuzzy_threshold", Label: "Fuzzy threshold", Kind: settingFloat, Hint: "0 to 1; left/right adjust by 0.05"},
-	{Key: "duplicates.cross_extension", Label: "Cross extension", Kind: settingBool, Hint: "space groups media titles across container formats"},
-	{Key: "duplicates.media_tokens", Label: "Media tokens", Kind: settingList, Hint: "comma-separated release tags to strip"},
-	{Key: "temp.use_builtin_patterns", Label: "Builtin temp patterns", Kind: settingBool, Hint: "space toggles the built-in temp-file patterns"},
-	{Key: "temp.patterns", Label: "Temp patterns", Kind: settingList, Hint: "comma-separated extra glob patterns"},
-	{Key: "terminal.shell", Label: "Terminal shell", Kind: settingText, Hint: "shell run by t; empty uses $SHELL or COMSPEC"},
-	{Key: "terminal.mode", Label: "Terminal docking", Kind: settingChoice, Hint: "left/right cycles floating, bottom, and right"},
-	{Key: "terminal.scrollback", Label: "Terminal scrollback", Kind: settingInt, Hint: "lines kept above the screen; 0 uses 2000"},
-	{Key: "delete.use_trash", Label: "Use trash", Kind: settingBool, Hint: "space switches between trash and permanent deletion"},
-	{Key: "keymap", Label: "Keybindings", Kind: settingReadOnly, Hint: "read-only; edit the [keys] tables in the configuration file and restart"},
+// settingGroup is one collapsible section of the form. Fields keep their
+// declaration order inside the group.
+type settingGroup struct {
+	Key    string
+	Title  string
+	Fields []settingField
+}
+
+// settingEntry is one visible row: a group header when fieldIndex is -1,
+// otherwise a field inside that group.
+type settingEntry struct {
+	groupIndex int
+	fieldIndex int
+}
+
+func (e settingEntry) header() bool { return e.fieldIndex < 0 }
+
+// settingGroups is the order the Settings tab renders. Empty groups are not
+// allowed; every field belongs to exactly one group.
+var settingGroups = []settingGroup{
+	{Key: "interface", Title: "Interface", Fields: []settingField{
+		{Key: "theme", Label: "Theme", Kind: settingChoice, Hint: "enter opens the theme picker with live preview"},
+		{Key: "ui.theme_dir", Label: "Theme directory", Kind: settingText, Hint: "custom palette TOML files; empty uses the user config dir/themes"},
+		{Key: "start_screen", Label: "Start screen", Kind: settingChoice, Hint: "left/right cycles the startup tab"},
+		{Key: "ui.nerd_fonts", Label: "Nerd fonts", Kind: settingBool, Hint: "space toggles nerd font icons"},
+		{Key: "ui.mouse", Label: "Mouse", Kind: settingBool, Hint: "space toggles mouse support; restart digo after saving"},
+		{Key: "keymap", Label: "Keybindings", Kind: settingReadOnly, Hint: "read-only; edit the [keys] tables in the configuration file and restart"},
+	}},
+	{Key: "explorer", Title: "Explorer", Fields: []settingField{
+		{Key: "ui.show_hidden", Label: "Show hidden", Kind: settingBool, Hint: "space toggles hidden files in the Explorer"},
+		{Key: "ui.preview_enabled", Label: "Preview panel", Kind: settingBool, Hint: "space opens the file preview on startup"},
+		{Key: "ui.preview_width", Label: "Preview width", Kind: settingInt, Hint: "percent of the screen, 15 to 60; left/right adjust by 5"},
+		{Key: "ui.preview_word_wrap", Label: "Preview word wrap", Kind: settingBool, Hint: "space wraps long preview lines instead of truncating them"},
+		{Key: "ui.preview_line_numbers", Label: "Preview line numbers", Kind: settingBool, Hint: "space shows gutter line numbers for text previews"},
+		{Key: "ui.preview_syntax", Label: "Preview syntax", Kind: settingBool, Hint: "space colors recognized source and configuration files"},
+		{Key: "ui.preview_max_bytes", Label: "Preview byte cap", Kind: settingInt, Hint: "bytes read from a text file; 0 uses 1 MiB"},
+	}},
+	{Key: "analysis", Title: "Analysis", Fields: []settingField{
+		{Key: "analysis.max_depth", Label: "Scan depth", Kind: settingInt, Hint: "0 means unlimited; left/right adjust by one"},
+		{Key: "analysis.workers", Label: "Scan workers", Kind: settingInt, Hint: "0 means one per CPU; left/right adjust by one"},
+		{Key: "analysis.overview_top", Label: "Overview rows", Kind: settingInt, Hint: "file types, largest files, and special directories listed"},
+	}},
+	{Key: "duplicates", Title: "Duplicates", Fields: []settingField{
+		{Key: "duplicates.strategy", Label: "Duplicate strategy", Kind: settingChoice, Hint: "left/right cycles the matching strategy"},
+		{Key: "duplicates.rules", Label: "Duplicate rules", Kind: settingReadOnly, Hint: "read-only here; press R in the Duplicates tab to edit and run rules"},
+		{Key: "duplicates.scope", Label: "Duplicate scope", Kind: settingChoice, Hint: "left/right cycles files, directories, or both"},
+		{Key: "duplicates.sample_bytes", Label: "Sample bytes", Kind: settingInt, Hint: "bytes sampled per end; enter accepts suffixes"},
+		{Key: "duplicates.min_size", Label: "Minimum size", Kind: settingInt, Hint: "smaller files are skipped; enter accepts suffixes"},
+		{Key: "duplicates.media_fuzzy", Label: "Media fuzzy", Kind: settingBool, Hint: "space enables similar-title matching for media-name"},
+		{Key: "duplicates.fuzzy_threshold", Label: "Fuzzy threshold", Kind: settingFloat, Hint: "0 to 1; left/right adjust by 0.05"},
+		{Key: "duplicates.cross_extension", Label: "Cross extension", Kind: settingBool, Hint: "space groups media titles across container formats"},
+		{Key: "duplicates.media_tokens", Label: "Media tokens", Kind: settingList, Hint: "comma-separated release tags to strip"},
+	}},
+	{Key: "temp", Title: "Temp files", Fields: []settingField{
+		{Key: "temp.use_builtin_patterns", Label: "Builtin temp patterns", Kind: settingBool, Hint: "space toggles the built-in temp-file patterns"},
+		{Key: "temp.patterns", Label: "Temp patterns", Kind: settingList, Hint: "comma-separated extra glob patterns"},
+	}},
+	{Key: "terminal", Title: "Terminal", Fields: []settingField{
+		{Key: "terminal.shell", Label: "Terminal shell", Kind: settingText, Hint: "shell run by t; empty uses $SHELL or COMSPEC"},
+		{Key: "terminal.mode", Label: "Terminal docking", Kind: settingChoice, Hint: "left/right cycles floating, bottom, and right"},
+		{Key: "terminal.scrollback", Label: "Terminal scrollback", Kind: settingInt, Hint: "lines kept above the screen; 0 uses 2000"},
+	}},
+	{Key: "deletion", Title: "Deletion", Fields: []settingField{
+		{Key: "delete.use_trash", Label: "Use trash", Kind: settingBool, Hint: "space switches between trash and permanent deletion"},
+	}},
+}
+
+// settingFields is the declaration-order flat view used by value helpers and
+// tests. The cursor indexes visible entries, not this slice.
+var settingFields = flattenSettingGroups()
+
+func flattenSettingGroups() []settingField {
+	total := 0
+	for _, group := range settingGroups {
+		total += len(group.Fields)
+	}
+	fields := make([]settingField, 0, total)
+	for _, group := range settingGroups {
+		fields = append(fields, group.Fields...)
+	}
+	return fields
 }
 
 var duplicateStrategyChoices = []string{
@@ -135,6 +184,14 @@ type settingsState struct {
 	input   string
 	status  string
 	err     error
+	// collapsed holds the group keys the user folded away. A filter ignores
+	// the collapse state so every match stays reachable.
+	collapsed map[string]bool
+	// filter is the committed query; filterDraft is the live query while the
+	// prompt is open. filtering reports whether the prompt owns the keyboard.
+	filter      string
+	filterDraft string
+	filtering   bool
 	// previewed is the palette currently applied by the router.
 	previewed string
 	// themePicker is open while the theme list is being browsed.
@@ -162,7 +219,7 @@ type SettingsScreen struct {
 
 // NewSettings builds the settings screen.
 func NewSettings(options SettingsOptions) Screen {
-	return SettingsScreen{state: &settingsState{
+	state := &settingsState{
 		original:  options.Config,
 		form:      options.Config,
 		path:      options.Path,
@@ -171,9 +228,16 @@ func NewSettings(options SettingsOptions) Screen {
 		themes:    options.Themes,
 		screens:   options.StartScreens,
 		keys:      options.Keys,
+		collapsed: make(map[string]bool),
 		previewed: options.Config.Theme,
 		editor:    editorCommand,
-	}}
+	}
+	// Start on the first field rather than its group header, so enter edits
+	// the value immediately.
+	if entries := state.entries(); len(entries) > 1 {
+		state.cursor = 1
+	}
+	return SettingsScreen{state: state}
 }
 
 // Init implements Screen.
@@ -184,9 +248,11 @@ func (s SettingsScreen) Bindings() []HelpBinding {
 	keys := s.state.keys
 	return []HelpBinding{
 		{Keys: HelpKeys(keys, "settings", "move_down", "move_up"), Description: "move down / up"},
-		{Keys: HelpKeys(keys, "settings", "activate"), Description: "edit or cycle the value"},
-		{Keys: HelpKeys(keys, "settings", "toggle"), Description: "toggle a boolean"},
+		{Keys: HelpKeys(keys, "settings", "previous_group", "next_group"), Description: "previous / next group"},
+		{Keys: HelpKeys(keys, "settings", "activate"), Description: "edit, cycle, or fold the section"},
+		{Keys: HelpKeys(keys, "settings", "toggle"), Description: "toggle a boolean or fold the section"},
 		{Keys: HelpKeys(keys, "settings", "decrease", "increase"), Description: "cycle or adjust the value"},
+		{Keys: HelpKeys(keys, "settings", "filter"), Description: "filter settings"},
 		{Keys: HelpKeys(keys, "settings", "save"), Description: "validate and save"},
 		{Keys: HelpKeys(keys, "settings", "defaults"), Description: "load defaults"},
 		{Keys: HelpKeys(keys, "settings", "revert"), Description: "revert unsaved changes"},
@@ -194,8 +260,10 @@ func (s SettingsScreen) Bindings() []HelpBinding {
 	}
 }
 
-// CapturesTextInput reports whether a value is being edited.
-func (s SettingsScreen) CapturesTextInput() bool { return s.state != nil && s.state.editing }
+// CapturesTextInput reports whether a value or the filter is being edited.
+func (s SettingsScreen) CapturesTextInput() bool {
+	return s.state != nil && (s.state.editing || s.state.filtering)
+}
 
 // Update implements Screen.
 func (s SettingsScreen) Update(msg tea.Msg) (Screen, tea.Cmd) {
@@ -214,15 +282,15 @@ func (s SettingsScreen) Update(msg tea.Msg) (Screen, tea.Cmd) {
 	if state.themePicker != nil {
 		return s.handleThemePickerKey(key)
 	}
+	if state.filtering {
+		return s.handleFilterKey(key)
+	}
 	if state.editing {
 		return s.handleEditKey(key)
 	}
 
-	field, ok := state.focused()
-	if !ok {
-		return s, nil
-	}
-	switch state.keys.Resolve("settings", key.String()) {
+	action := state.keys.Resolve("settings", key.String())
+	switch action {
 	case "up", "k":
 		state.move(-1)
 	case "down", "j":
@@ -230,7 +298,54 @@ func (s SettingsScreen) Update(msg tea.Msg) (Screen, tea.Cmd) {
 	case "home", "g":
 		state.cursor = 0
 	case "end", "G":
-		state.cursor = len(settingFields) - 1
+		state.cursor = maxInt(0, len(state.entries())-1)
+	case "[", "previous_group":
+		state.jumpGroup(-1)
+	case "]", "next_group":
+		state.jumpGroup(1)
+	case "/", "filter":
+		return s.openFilter()
+	}
+
+	entry, ok := state.focusedEntry()
+	if !ok {
+		return s.syncPreview()
+	}
+	group := settingGroups[entry.groupIndex]
+	if entry.header() {
+		switch action {
+		case "enter", " ":
+			state.toggleGroup(entry.groupIndex)
+		}
+	}
+	switch action {
+	case "s":
+		return s, s.saveForm()
+	case "r":
+		state.form = config.Defaults()
+		// Keybindings are edited in the file, not in this form. Keep the
+		// loaded overrides so saving defaults does not erase them.
+		state.form.Keys = state.original.Keys
+		state.dropError()
+		state.status = "Defaults loaded. Press s to save them."
+	case "esc":
+		if state.filter != "" {
+			state.clearFilter()
+			state.status = "Filter cleared."
+			return s, nil
+		}
+		state.form = state.original
+		state.confirmEditor = false
+		state.dropError()
+		state.status = "Reverted to the last saved configuration."
+	case "E":
+		return s.requestExternalEditor()
+	}
+	if entry.header() {
+		return s.syncPreview()
+	}
+	field := group.Fields[entry.fieldIndex]
+	switch action {
 	case "enter":
 		switch field.Kind {
 		case settingBool:
@@ -261,24 +376,67 @@ func (s SettingsScreen) Update(msg tea.Msg) (Screen, tea.Cmd) {
 		state.adjust(field, -1)
 	case "right":
 		state.adjust(field, 1)
-	case "s":
-		return s, s.saveForm()
-	case "r":
-		state.form = config.Defaults()
-		// Keybindings are edited in the file, not in this form. Keep the
-		// loaded overrides so saving defaults does not erase them.
-		state.form.Keys = state.original.Keys
-		state.dropError()
-		state.status = "Defaults loaded. Press s to save them."
-	case "esc":
-		state.form = state.original
-		state.confirmEditor = false
-		state.dropError()
-		state.status = "Reverted to the last saved configuration."
-	case "E":
-		return s.requestExternalEditor()
 	}
 	return s.syncPreview()
+}
+
+// openFilter opens the live filter prompt prefilled with the active query.
+func (s SettingsScreen) openFilter() (Screen, tea.Cmd) {
+	state := s.state
+	state.filtering = true
+	state.filterDraft = state.filter
+	state.status = "Type to filter settings. enter keeps the filter, esc clears it."
+	return s, nil
+}
+
+// handleFilterKey edits the live query. The visible entries follow every
+// keystroke; enter commits the filter, and esc clears it.
+func (s SettingsScreen) handleFilterKey(key tea.KeyMsg) (Screen, tea.Cmd) {
+	state := s.state
+	switch key.String() {
+	case "esc":
+		state.clearFilter()
+		state.status = "Filter cleared."
+		return s, nil
+	case "enter":
+		state.filtering = false
+		state.filter = strings.TrimSpace(state.filterDraft)
+		state.filterDraft = state.filter
+		state.cursor = 0
+		state.offset = 0
+		if state.filter == "" {
+			state.status = "Filter cleared."
+		} else {
+			state.status = fmt.Sprintf("Filter %q: %d setting(s). esc clears it.", state.filter, state.fieldCount())
+		}
+		return s, nil
+	case "backspace":
+		if state.filterDraft != "" {
+			runes := []rune(state.filterDraft)
+			state.filterDraft = string(runes[:len(runes)-1])
+		}
+	case "ctrl+u":
+		state.filterDraft = ""
+	default:
+		switch key.Type {
+		case tea.KeyRunes:
+			state.filterDraft += string(key.Runes)
+		case tea.KeySpace:
+			state.filterDraft += " "
+		}
+	}
+	state.cursor = 0
+	state.offset = 0
+	return s, nil
+}
+
+// clearFilter closes the prompt and drops the active query.
+func (s *settingsState) clearFilter() {
+	s.filtering = false
+	s.filter = ""
+	s.filterDraft = ""
+	s.cursor = 0
+	s.offset = 0
 }
 
 func (s SettingsScreen) openThemePicker() (Screen, tea.Cmd) {
@@ -556,25 +714,158 @@ func (s SettingsScreen) saveForm() tea.Cmd {
 	return func() tea.Msg { return SettingsSaved{Config: form, Keys: state.keys} }
 }
 
+// focused returns the field under the cursor. It reports false when the cursor
+// rests on a group header.
 func (s *settingsState) focused() (settingField, bool) {
-	if s.cursor < 0 || s.cursor >= len(settingFields) {
+	entry, ok := s.focusedEntry()
+	if !ok || entry.header() {
 		return settingField{}, false
 	}
-	return settingFields[s.cursor], true
+	return settingGroups[entry.groupIndex].Fields[entry.fieldIndex], true
 }
 
-func (s *settingsState) move(delta int) {
-	total := len(settingFields)
-	if total == 0 {
-		return
+func (s *settingsState) focusedEntry() (settingEntry, bool) {
+	entries := s.entries()
+	if len(entries) == 0 {
+		s.cursor = 0
+		return settingEntry{}, false
 	}
-	s.cursor += delta
 	if s.cursor < 0 {
 		s.cursor = 0
 	}
-	if s.cursor >= total {
-		s.cursor = total - 1
+	if s.cursor >= len(entries) {
+		s.cursor = len(entries) - 1
 	}
+	return entries[s.cursor], true
+}
+
+func (s *settingsState) move(delta int) {
+	total := len(s.entries())
+	if total == 0 {
+		s.cursor = 0
+		return
+	}
+	s.cursor = clampInt(s.cursor+delta, 0, total-1)
+}
+
+// jumpGroup moves the cursor to the next or previous visible group header.
+func (s *settingsState) jumpGroup(delta int) {
+	entries := s.entries()
+	if len(entries) == 0 {
+		return
+	}
+	current, ok := s.focusedEntry()
+	if !ok {
+		return
+	}
+	if delta < 0 {
+		for index := len(entries) - 1; index >= 0; index-- {
+			entry := entries[index]
+			if entry.header() && entry.groupIndex < current.groupIndex {
+				s.cursor = index
+				return
+			}
+		}
+		return
+	}
+	for index, entry := range entries {
+		if entry.header() && entry.groupIndex > current.groupIndex {
+			s.cursor = index
+			return
+		}
+	}
+}
+
+// toggleGroup folds or unfolds one section. The cursor stays on its header.
+func (s *settingsState) toggleGroup(groupIndex int) {
+	if groupIndex < 0 || groupIndex >= len(settingGroups) {
+		return
+	}
+	group := settingGroups[groupIndex]
+	s.collapsed[group.Key] = !s.collapsed[group.Key]
+}
+
+// query returns the live query while the prompt is open, else the committed
+// filter.
+func (s *settingsState) query() string {
+	if s.filtering {
+		return s.filterDraft
+	}
+	return s.filter
+}
+
+// entries builds the visible rows: every group header plus its visible fields.
+// A non-empty query ignores the collapse state so matches stay reachable.
+func (s *settingsState) entries() []settingEntry {
+	query := strings.ToLower(strings.TrimSpace(s.query()))
+	entries := make([]settingEntry, 0, len(settingFields)+len(settingGroups))
+	for groupIndex := range settingGroups {
+		group := &settingGroups[groupIndex]
+		groupHit := query != "" && fuzzySettingMatch(group.Title, query)
+		matches := make([]int, 0, len(group.Fields))
+		for fieldIndex := range group.Fields {
+			if query == "" || groupHit || s.fieldMatches(group.Fields[fieldIndex], group.Title, query) {
+				matches = append(matches, fieldIndex)
+			}
+		}
+		if query != "" && len(matches) == 0 {
+			continue
+		}
+		entries = append(entries, settingEntry{groupIndex: groupIndex, fieldIndex: -1})
+		if query == "" && s.collapsed[group.Key] {
+			continue
+		}
+		for _, fieldIndex := range matches {
+			entries = append(entries, settingEntry{groupIndex: groupIndex, fieldIndex: fieldIndex})
+		}
+	}
+	return entries
+}
+
+// fieldCount counts the visible fields, excluding group headers.
+func (s *settingsState) fieldCount() int {
+	count := 0
+	for _, entry := range s.entries() {
+		if !entry.header() {
+			count++
+		}
+	}
+	return count
+}
+
+// fieldMatches checks the label, key, hint, group name, and current value.
+func (s *settingsState) fieldMatches(field settingField, groupTitle, query string) bool {
+	values := []string{field.Label, field.Key, field.Hint, groupTitle, s.display(field)}
+	for _, value := range values {
+		if fuzzySettingMatch(value, query) {
+			return true
+		}
+	}
+	return false
+}
+
+// fuzzySettingMatch accepts a substring or a subsequence, so "pvwd" finds
+// "Preview width" without spacing the query exactly.
+func fuzzySettingMatch(text, query string) bool {
+	text = strings.ToLower(text)
+	if strings.Contains(text, query) {
+		return true
+	}
+	runes := []rune(query)
+	if len(runes) == 0 {
+		return true
+	}
+	position := 0
+	for _, char := range text {
+		if char != runes[position] {
+			continue
+		}
+		position++
+		if position == len(runes) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *settingsState) dropError() {
@@ -940,6 +1231,88 @@ func (s *settingsState) display(field settingField) string {
 	return ""
 }
 
+// settingChanged reports whether one form value differs from the saved
+// configuration. Read-only rows never count as unsaved.
+func settingChanged(key string, current, original config.Config) bool {
+	switch key {
+	case "theme":
+		return current.Theme != original.Theme
+	case "start_screen":
+		return current.StartScreen != original.StartScreen
+	case "ui.theme_dir":
+		return current.UI.ThemeDir != original.UI.ThemeDir
+	case "ui.nerd_fonts":
+		return current.UI.NerdFonts != original.UI.NerdFonts
+	case "ui.mouse":
+		return current.UI.Mouse != original.UI.Mouse
+	case "ui.show_hidden":
+		return current.UI.ShowHidden != original.UI.ShowHidden
+	case "ui.preview_enabled":
+		return current.UI.PreviewEnabled != original.UI.PreviewEnabled
+	case "ui.preview_width":
+		return current.UI.PreviewWidth != original.UI.PreviewWidth
+	case "ui.preview_word_wrap":
+		return current.UI.PreviewWordWrap != original.UI.PreviewWordWrap
+	case "ui.preview_line_numbers":
+		return current.UI.PreviewLineNumbers != original.UI.PreviewLineNumbers
+	case "ui.preview_syntax":
+		return current.UI.PreviewSyntax != original.UI.PreviewSyntax
+	case "ui.preview_max_bytes":
+		return current.UI.PreviewMaxBytes != original.UI.PreviewMaxBytes
+	case "analysis.max_depth":
+		return current.Analysis.MaxDepth != original.Analysis.MaxDepth
+	case "analysis.workers":
+		return current.Analysis.Workers != original.Analysis.Workers
+	case "analysis.overview_top":
+		return current.Analysis.OverviewTop != original.Analysis.OverviewTop
+	case "duplicates.strategy":
+		return current.Duplicates.Strategy != original.Duplicates.Strategy
+	case "duplicates.rules":
+		return !reflect.DeepEqual(current.Duplicates.Rules, original.Duplicates.Rules)
+	case "duplicates.scope":
+		return current.Duplicates.Scope != original.Duplicates.Scope
+	case "duplicates.sample_bytes":
+		return current.Duplicates.SampleBytes != original.Duplicates.SampleBytes
+	case "duplicates.min_size":
+		return current.Duplicates.MinSize != original.Duplicates.MinSize
+	case "duplicates.media_fuzzy":
+		return current.Duplicates.MediaFuzzy != original.Duplicates.MediaFuzzy
+	case "duplicates.fuzzy_threshold":
+		return current.Duplicates.FuzzyThreshold != original.Duplicates.FuzzyThreshold
+	case "duplicates.cross_extension":
+		return current.Duplicates.CrossExtension != original.Duplicates.CrossExtension
+	case "duplicates.media_tokens":
+		return !reflect.DeepEqual(current.Duplicates.MediaTokens, original.Duplicates.MediaTokens)
+	case "temp.use_builtin_patterns":
+		return current.Temp.UseBuiltinPatterns != original.Temp.UseBuiltinPatterns
+	case "temp.patterns":
+		return !reflect.DeepEqual(current.Temp.Patterns, original.Temp.Patterns)
+	case "terminal.shell":
+		return current.Terminal.Shell != original.Terminal.Shell
+	case "terminal.mode":
+		return current.Terminal.Mode != original.Terminal.Mode
+	case "terminal.scrollback":
+		return current.Terminal.Scrollback != original.Terminal.Scrollback
+	case "delete.use_trash":
+		return current.Delete.UseTrash != original.Delete.UseTrash
+	}
+	return false
+}
+
+func (s *settingsState) changed(field settingField) bool {
+	return settingChanged(field.Key, s.form, s.original)
+}
+
+func (s *settingsState) changedCount() int {
+	count := 0
+	for _, field := range settingFields {
+		if s.changed(field) {
+			count++
+		}
+	}
+	return count
+}
+
 // keyHint explains where the keymap is edited.
 func (s *settingsState) keyHint() string {
 	path := s.path
@@ -972,6 +1345,59 @@ func listLabel(items []string) string {
 	return strings.Join(items, ", ")
 }
 
+// rowsTop is the first row below the fixed header lines. It matches the order
+// the View method appends title, config path, status, preview swatch, a blank,
+// and the optional filter line.
+func (s *settingsState) rowsTop() int {
+	top := 5
+	if s.filtering || s.filter != "" {
+		top++
+	}
+	return top
+}
+
+// footerLineCount is the number of lines drawn below the rows: the blank
+// separator, the hint, the key footer, and the optional config path.
+func (s *settingsState) footerLineCount() int {
+	count := 3
+	if strings.TrimSpace(s.path) != "" {
+		count++
+	}
+	return count
+}
+
+// pinnedGroup reports the current group header when it scrolled above the
+// first visible row, so the view can keep it on screen.
+func (s *settingsState) pinnedGroup(entries []settingEntry) (settingEntry, bool) {
+	if s.offset <= 0 {
+		return settingEntry{}, false
+	}
+	current, ok := s.focusedEntry()
+	if !ok {
+		return settingEntry{}, false
+	}
+	for index, entry := range entries {
+		if entry.header() && entry.groupIndex == current.groupIndex {
+			return entry, index < s.offset
+		}
+	}
+	return settingEntry{}, false
+}
+
+// layout returns the visible entries and the row window. The pinned header
+// consumes one row when the current section scrolled away.
+func (s *settingsState) layout(height int) (entries []settingEntry, top, visible int, pinned bool) {
+	entries = s.entries()
+	top = s.rowsTop()
+	visible = maxInt(1, height-top-s.footerLineCount())
+	_, pinned = s.pinnedGroup(entries)
+	if pinned {
+		top++
+		visible = maxInt(1, visible-1)
+	}
+	return entries, top, visible, pinned
+}
+
 // View implements Screen.
 func (s SettingsScreen) View(styles theme.Styles, width, height int) string {
 	width = clampWidth(width)
@@ -994,28 +1420,71 @@ func (s SettingsScreen) View(styles theme.Styles, width, height int) string {
 		styles.Error.Render("██") + styles.Warning.Render("██")
 	lines = append(lines, styles.Muted.Render("Preview: ")+swatch+" "+
 		styles.Body.Render(styles.Palette.Name), "")
-
-	available := height - len(lines) - 1
-	if available < 1 {
-		available = 1
+	if state.filtering || state.filter != "" {
+		count := state.fieldCount()
+		if state.filtering {
+			query := state.filterDraft + "_"
+			lines = append(lines, styles.Accent.Render("Filter: ")+
+				styles.Body.Render(truncatePlain(query, maxInt(4, width-20)))+
+				styles.Muted.Render(fmt.Sprintf("  %d match(es)", count)))
+		} else {
+			lines = append(lines, styles.Muted.Render(truncatePlain(
+				fmt.Sprintf("Filter: %s  (%d matches)  esc clears", state.filter, count), width)))
+		}
 	}
+
+	_, _, available, _ := state.layout(height)
 	state.ensureVisible(available)
+	entries, _, available, pinned := state.layout(height)
+	state.ensureVisible(available)
+	if pinned {
+		if entry, ok := state.pinnedGroup(entries); ok {
+			group := settingGroups[entry.groupIndex]
+			lines = append(lines, styles.Accent.Render("▾ ")+styles.Body.Render(group.Title)+
+				styles.Muted.Render("  pinned"))
+		}
+	}
+
 	labelWidth := 20
-	if width < 60 {
+	if width < 45 {
+		labelWidth = 12
+	} else if width < 60 {
 		labelWidth = 16
 	}
 	end := state.offset + available
-	if end > len(settingFields) {
-		end = len(settingFields)
+	if end > len(entries) {
+		end = len(entries)
+	}
+	if len(entries) == 0 {
+		lines = append(lines, styles.Muted.Render(truncatePlain(
+			fmt.Sprintf("No settings match %q.", strings.TrimSpace(state.query())), width)))
 	}
 	for index := state.offset; index < end; index++ {
-		field := settingFields[index]
+		entry := entries[index]
 		focused := index == state.cursor
 		prefix := "  "
+		if focused {
+			prefix = styles.Accent.Render("› ")
+		}
+		group := settingGroups[entry.groupIndex]
+		if entry.header() {
+			arrow := "▾ "
+			if state.query() == "" && state.collapsed[group.Key] {
+				arrow = "▸ "
+			}
+			label := fmt.Sprintf("%s%s (%d)", arrow, group.Title, len(group.Fields))
+			labelStyle := styles.Body
+			if focused {
+				labelStyle = styles.Accent
+			}
+			lines = append(lines, prefix+labelStyle.Render(truncatePlain(
+				label, maxInt(4, width-2))))
+			continue
+		}
+		field := group.Fields[entry.fieldIndex]
 		labelStyle := styles.Body
 		valueStyle := styles.Muted
 		if focused {
-			prefix = styles.Accent.Render("› ")
 			labelStyle = styles.Accent
 			valueStyle = styles.Body
 		}
@@ -1023,23 +1492,50 @@ func (s SettingsScreen) View(styles theme.Styles, width, height int) string {
 		if focused && state.editing {
 			value = state.input + "_"
 		}
-		line := fmt.Sprintf("%-*s  %s", labelWidth, field.Label, value)
-		lines = append(lines, prefix+labelStyle.Render(truncatePlain(line, maxInt(4, width-2))))
-		_ = valueStyle
+		if field.Kind == settingBool {
+			if value == "on" {
+				valueStyle = styles.Success
+			} else {
+				valueStyle = styles.Muted
+			}
+		}
+		marker := "  "
+		if state.changed(field) {
+			marker = styles.Warning.Render("• ")
+		}
+		label := fmt.Sprintf("%-*s", labelWidth, truncatePlain(field.Label, labelWidth))
+		valueWidth := maxInt(4, width-2-2-labelWidth-2)
+		lines = append(lines, prefix+marker+labelStyle.Render(label)+"  "+
+			valueStyle.Render(truncatePlain(value, valueWidth)))
 	}
 
-	if field, ok := state.focused(); ok {
-		hint := field.Hint
-		if field.Key == "keymap" {
-			hint = state.keyHint()
+	hint := "Select a setting to see what it changes."
+	if entry, ok := state.focusedEntry(); ok {
+		if entry.header() {
+			hint = "enter or space folds the section; [ and ] jump between sections."
+		} else {
+			field := settingGroups[entry.groupIndex].Fields[entry.fieldIndex]
+			hint = field.Hint
+			if field.Key == "keymap" {
+				hint = state.keyHint()
+			}
 		}
-		lines = append(lines, "", styles.Muted.Render(truncatePlain(hint, width)))
 	}
-	lines = append(lines, styles.Muted.Render(truncatePlain(
-		"enter edit/cycle  space toggle  left/right adjust  s save  r defaults  esc revert  "+s.editKey()+" edit config", width)))
+	changed := state.changedCount()
+	save := "s save"
+	if changed > 0 {
+		save = fmt.Sprintf("s save (%d)", changed)
+	}
+	footer := "enter edit  space toggle  / filter  [ ] group  left/right adjust  " +
+		save + "  r defaults  esc revert"
+	if state.filter != "" && !state.filtering {
+		footer = "esc clear filter  enter edit  " + save + "  / edit filter  r defaults"
+	}
+	lines = append(lines, "", styles.Muted.Render(truncatePlain(hint, width)))
+	lines = append(lines, styles.Muted.Render(truncatePlain(footer, width)))
 	if path := strings.TrimSpace(state.path); path != "" {
 		lines = append(lines, styles.Muted.Render(truncatePlain(
-			"config: "+path+"  (E opens it in $VISUAL/$EDITOR)", width)))
+			"config: "+path+"  ("+s.editKey()+" opens it in $VISUAL/$EDITOR)", width)))
 	}
 	if len(lines) > height {
 		lines = lines[:maxInt(1, height)]
@@ -1139,13 +1635,22 @@ func (s SettingsScreen) renderThemePicker(styles theme.Styles, width, height int
 }
 
 func (s *settingsState) ensureVisible(height int) {
+	entries := s.entries()
+	if len(entries) == 0 {
+		s.cursor = 0
+		s.offset = 0
+		return
+	}
+	s.cursor = clampInt(s.cursor, 0, len(entries)-1)
 	if s.cursor < s.offset {
 		s.offset = s.cursor
 	}
 	if s.cursor >= s.offset+height {
 		s.offset = s.cursor - height + 1
 	}
-	if s.offset < 0 {
-		s.offset = 0
+	maxOffset := len(entries) - height
+	if maxOffset < 0 {
+		maxOffset = 0
 	}
+	s.offset = clampInt(s.offset, 0, maxOffset)
 }

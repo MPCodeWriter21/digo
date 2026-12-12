@@ -157,9 +157,10 @@ analysis = ["w"]
   may not repeat inside one group.
 - Saves are atomic. The current saver writes the typed document, so comments
   in a hand-edited file are not preserved.
-- The Settings screen edits these values in place. `s` validates and saves to
-  the loaded file, `r` loads defaults without saving, and `esc` reverts to the
-  last saved configuration. Validation errors stay on screen; they never exit
+- The Settings screen edits these values in place, grouped into collapsible
+  sections and searchable with `/`. `s` validates and saves to the loaded file,
+  `r` loads defaults without saving, and `esc` reverts to the last saved
+  configuration. Validation errors stay on screen; they never exit
   the app. Saving applies screen options, preview toggles, and the theme to the
   open screens immediately; the start screen takes effect on the next start.
 - `E` on Settings opens the loaded file in `$VISUAL`, then `$EDITOR`, falling

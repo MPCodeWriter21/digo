@@ -13,26 +13,28 @@ func (s SettingsScreen) HandleMouse(styles theme.Styles, width, height int, even
 	if state.themePicker != nil {
 		return s.handleThemePickerMouse(styles, width, height, event)
 	}
-	if state.editing {
+	if state.editing || state.filtering {
 		return s, nil
 	}
+	entries, top, visible, _ := state.layout(height)
 	if event.Wheel != 0 {
-		state.cursor = clampMouseIndex(state.cursor+event.Wheel*mouseWheelStep(height), len(settingFields))
+		state.cursor = clampMouseIndex(state.cursor+event.Wheel*mouseWheelStep(height), len(entries))
 		return s, nil
 	}
 	if event.Button != MouseButtonLeft {
 		return s, nil
 	}
-	visible := height - 6
-	if visible < 1 {
-		visible = 1
-	}
-	index, ok := mouseListIndex(event.Y, 5, state.offset, len(settingFields), visible)
+	index, ok := mouseListIndex(event.Y, top, state.offset, len(entries), visible)
 	if !ok {
 		return s, nil
 	}
 	state.cursor = index
+	entry := entries[index]
 	if event.Double {
+		if entry.header() {
+			state.toggleGroup(entry.groupIndex)
+			return s, nil
+		}
 		return s.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	}
 	return s, nil
