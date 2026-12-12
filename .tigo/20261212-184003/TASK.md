@@ -1,0 +1,7 @@
+# Add syntax highlighting to the Explorer preview
+
+- STATUS: OPEN
+- PRIORITY: 55
+- TAGS: ui, explorer, preview
+
+The Explorer preview panel renders every text file as plain text. Add syntax highlighting for common file types so source, configuration, and markup files are easier to read.\n\nBehavior:\n- Tokenize recognized files with the pure-Go Chroma lexer library, chosen by file name.\n- Derive the color style from the active theme palette: keywords use the accent, strings the success color, numbers and attributes the warning color, comments the muted color, errors the error color, and body text the foreground.\n- Highlight in the preview loader goroutine so the UI stays responsive, keep the plain lines for re-rendering, and re-highlight when the active theme changes.\n- Show the detected language in the panel title next to the text label.\n- Add a `ui.preview_syntax` boolean setting, default true, editable in Settings and applied without a restart, to fall back to plain text.\n- Wrapping, truncation, line numbers, and scrolling keep working because Chroma colors are ANSI and the existing helpers are ANSI-aware.\n- Unknown types and unreadable lexers fall back to plain text without an error.\n\nAcceptance: Go, JSON, YAML, TOML, Markdown, and shell previews are colored; plain `.txt` files stay uncolored; the setting turns highlighting off; gofmt, vet, golangci-lint, tests, and cross builds pass.
