@@ -12,7 +12,14 @@ import (
 func (t TempFinder) HandleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	state := t.state
 	if event.Motion {
+		if state.menu != nil {
+			state.menu.hover(styles, width, height, event)
+			return t, nil
+		}
 		return t.handleHover(styles, width, height, event), nil
+	}
+	if state.menu != nil {
+		return t.handleMenuMouse(styles, width, height, event)
 	}
 	if state.dialog != nil {
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
@@ -68,6 +75,16 @@ func (t TempFinder) HandleMouse(styles theme.Styles, width, height int, event Mo
 		return t.runAction(id)
 	}
 
+	if event.Wheel == 0 && event.Button == MouseButtonRight {
+		visible := height - 5
+		if visible < 1 {
+			visible = 1
+		}
+		if index, ok := mouseListIndex(event.Y, 4, state.offset, len(state.rows), visible); ok {
+			state.cursor = index
+		}
+		return t.openMenuAt(event.X, event.Y)
+	}
 	if event.Wheel != 0 {
 		state.cursor = clampMouseIndex(state.cursor+event.Wheel*mouseWheelStep(height), len(state.rows))
 		return t, nil

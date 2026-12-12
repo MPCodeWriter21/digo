@@ -21,7 +21,14 @@ func (s OverviewScreen) overviewMouseTop() int {
 func (s OverviewScreen) HandleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	state := s.state
 	if event.Motion {
+		if state.menu != nil {
+			state.menu.hover(styles, width, height, event)
+			return s, nil
+		}
 		return s.handleHover(styles, width, height, event), nil
+	}
+	if state.menu != nil {
+		return s.handleMenuMouse(styles, width, height, event)
 	}
 	if state.info != nil {
 		if event.Wheel != 0 || event.Button != MouseButtonLeft {
@@ -51,6 +58,16 @@ func (s OverviewScreen) HandleMouse(styles theme.Styles, width, height int, even
 
 	if id, ok := actionBarHit(styles, overviewActions, width, event.X, event.Y, 3, event); ok {
 		return s.runAction(id)
+	}
+	if event.Wheel == 0 && event.Button == MouseButtonRight {
+		visible := height - s.overviewMouseTop() - 1
+		if visible < 1 {
+			visible = 1
+		}
+		if index, ok := mouseListIndex(event.Y, s.overviewMouseTop(), state.offset, len(state.lines), visible); ok {
+			state.cursor = index
+		}
+		return s.openMenuAt(event.X, event.Y)
 	}
 	if event.Wheel != 0 {
 		state.cursor = clampMouseIndex(state.cursor+event.Wheel*mouseWheelStep(height), len(state.lines))

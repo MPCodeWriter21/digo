@@ -83,6 +83,7 @@ type tempState struct {
 	lastRename *batch.Result
 	lastMove   *batch.MoveResult
 	info       *infoPanel
+	menu       *ContextMenu
 }
 
 // TempFinder is the temp and useless-file finder screen.
@@ -204,6 +205,9 @@ func (t TempFinder) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	if state.deleting {
 		state.status = "Deletion is in progress..."
 		return t, nil
+	}
+	if state.menu != nil {
+		return t.handleMenuKey(key)
 	}
 	if state.info != nil {
 		switch key.String() {
@@ -891,6 +895,9 @@ func (t TempFinder) View(styles theme.Styles, width, height int) string {
 	}
 	if state.info != nil {
 		view = overlay.Center(view, state.info.view(styles, width, height), width, height)
+	}
+	if state.menu != nil {
+		view = state.menu.Overlay(view, styles, width, height)
 	}
 	return view
 }

@@ -109,6 +109,17 @@ func (e FileExplorer) handleMouse(styles theme.Styles, width, height int, event 
 		return e.runNavAction(action)
 	}
 	if event.Wheel == 0 && event.Button == MouseButtonRight {
+		if state.search.active || state.search.prompt != promptNone {
+			return e, nil
+		}
+		visible := height - 5
+		if visible < 1 {
+			visible = 1
+		}
+		if index, ok := mouseListIndex(event.Y, 4, state.offset, len(state.entries), visible); ok {
+			state.cursor = index
+			state.anchor = index
+		}
 		return e.openMenuAt(event.X, event.Y)
 	}
 

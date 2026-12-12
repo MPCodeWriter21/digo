@@ -1,45 +1,14 @@
 package screens
 
 import (
-	"strings"
+	"fmt"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/MPCodeWriter21/digo-tui/internal/explorer"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
+	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
-
-// explorerMenu is the right-click context menu state. The menu opens at the
-// clicked cell so it stays next to the pointer.
-type explorerMenu struct {
-	cursor int
-	x      int
-	y      int
-}
-
-// explorerMenuItem is one context-menu command.
-type explorerMenuItem struct {
-	id    string
-	label string
-}
-
-var explorerMenuItems = []explorerMenuItem{
-	{id: "open", label: "Open"},
-	{id: "back", label: "Back"},
-	{id: "forward", label: "Forward"},
-	{id: "up", label: "Parent folder"},
-	{id: "refresh", label: "Reload"},
-	{id: "analyze", label: "Analyze"},
-	{id: "copy_path", label: "Copy path"},
-	{id: "info", label: "File info"},
-	{id: "edit", label: "Edit file"},
-	{id: "rename", label: "Rename"},
-	{id: "new_folder", label: "New folder"},
-	{id: "new_file", label: "New file"},
-	{id: "delete", label: "Delete"},
-}
 
 // explorerNavItems are the clickable toolbar chips on the Explorer's navigation
 // row. The row replaces the old blank spacer, so the list keeps its geometry.
@@ -63,22 +32,53 @@ func explorerNavHit(styles theme.Styles, width int, event MouseEvent) (string, b
 	return actionBarHit(styles, explorerNavItems, width, event.X, event.Y, 3, event)
 }
 
-// renderExplorerMenu draws the right-click menu. Each row carries the item
-// label so a click can be resolved without duplicating the layout math.
-func (e FileExplorer) renderExplorerMenu(styles theme.Styles) string {
-	menu := e.state.menu
-	lines := []string{styles.Title.Render("Actions")}
-	for index, item := range explorerMenuItems {
-		marker := "  "
-		label := styles.Body.Render(item.label)
-		if menu != nil && index == menu.cursor {
-			marker = styles.Accent.Render("> ")
-			label = styles.Accent.Render(item.label)
-		}
-		lines = append(lines, marker+label)
+// explorerContextMenu builds the right-click menu for the focused entry or the
+// active selection. Items that cannot run are disabled, not hidden.
+func (e FileExplorer) explorerContextMenu(x, y int) *ContextMenu {
+	state := e.state
+	keys := state.options.Keys
+
+	entry, hasEntry := explorer.Entry{}, false
+	if state.cursor >= 0 && state.cursor < len(state.entries) {
+		entry = state.entries[state.cursor]
+		hasEntry = true
 	}
-	lines = append(lines, "", styles.Muted.Render("enter run  esc close"))
-	return styles.Popup.Render(strings.Join(lines, "\n"))
+	selected := len(state.selected)
+
+	title := "Actions"
+	switch {
+	case selected > 1:
+		title = fmt.Sprintf("Actions · %d selected", selected)
+	case hasEntry:
+		name := entry.Name
+		if entry.IsDir {
+			name += "/"
+		}
+		title = "Actions · " + name
+	}
+
+	_, hasParent := explorer.Parent(state.cwd)
+	canBack := state.historyPos > 0
+	canForward := state.historyPos >= 0 && state.historyPos+1 < len(state.history)
+	isFile := hasEntry && !entry.IsDir
+	canDelete := hasEntry || selected > 0
+
+	items := []ContextMenuItem{
+		{ID: "open", Label: "Open", Section: "Navigation", Shortcut: menuKey(keys, "explorer", "open"), Disabled: !hasEntry},
+		{ID: "up", Label: "Parent folder", Shortcut: menuKey(keys, "explorer", "parent"), Disabled: !hasParent},
+		{ID: "back", Label: "Back", Shortcut: menuKey(keys, "explorer", "history_back"), Disabled: !canBack},
+		{ID: "forward", Label: "Forward", Shortcut: menuKey(keys, "explorer", "history_forward"), Disabled: !canForward},
+		{ID: "refresh", Label: "Reload", Shortcut: menuKey(keys, "explorer", "refresh")},
+		{ID: "copy_path", Label: "Copy path", Section: "Clipboard", Shortcut: menuKey(keys, "explorer", "copy_path"), Disabled: !hasEntry},
+		{ID: "info", Label: "File info", Section: "File", Shortcut: menuKey(keys, "explorer", "info"), Disabled: !hasEntry},
+		{ID: "edit", Label: "Edit file", Shortcut: menuKey(keys, "explorer", "edit"), Disabled: !isFile},
+		{ID: "rename", Label: "Rename", Shortcut: menuKey(keys, "explorer", "rename_file"), Disabled: !hasEntry},
+		{ID: "new_folder", Label: "New folder", Shortcut: menuKey(keys, "explorer", "new_folder")},
+		{ID: "new_file", Label: "New file", Shortcut: menuKey(keys, "explorer", "new_file")},
+		{ID: "analyze", Label: "Analyze", Section: "Analysis", Shortcut: menuKey(keys, "explorer", "analysis")},
+		{ID: "delete", Label: "Delete", Section: "Danger", Shortcut: menuKey(keys, "explorer", "delete"), Danger: true, Disabled: !canDelete},
+	}
+	return NewContextMenu(title, x, y, items)
 }
 
 // handleMenuKey drives the context menu.
@@ -87,24 +87,12 @@ func (e FileExplorer) handleMenuKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	if menu == nil {
 		return e, nil
 	}
-	switch key.String() {
-	case "esc", "q":
+	id, closed, _ := menu.handleKey(key)
+	if id != "" {
+		return e.runMenuAction(id)
+	}
+	if closed {
 		e.state.menu = nil
-		return e, nil
-	case "up", "k":
-		menu.cursor = (menu.cursor - 1 + len(explorerMenuItems)) % len(explorerMenuItems)
-		return e, nil
-	case "down", "j", "tab":
-		menu.cursor = (menu.cursor + 1) % len(explorerMenuItems)
-		return e, nil
-	case "home", "g":
-		menu.cursor = 0
-		return e, nil
-	case "end", "G":
-		menu.cursor = len(explorerMenuItems) - 1
-		return e, nil
-	case "enter":
-		return e.runMenuAction(explorerMenuItems[menu.cursor].id)
 	}
 	return e, nil
 }
@@ -127,7 +115,7 @@ func (e FileExplorer) runNavAction(id string) (Screen, tea.Cmd) {
 		e.state.analysisMenu = true
 		e.state.analysisCursor = 0
 	case "menu":
-		e.state.menu = &explorerMenu{cursor: 0, x: 1, y: 4}
+		e.state.menu = e.explorerContextMenu(1, 4)
 	}
 	return e, nil
 }
@@ -170,54 +158,30 @@ func (e FileExplorer) runMenuAction(id string) (Screen, tea.Cmd) {
 	return e, nil
 }
 
-// mouseMenuLine returns the visible menu line under the event. Unlike a
-// centered popup the menu sits at the clicked cell, so the line index comes from
-// the placed bounds rather than the centering math.
-func mouseMenuLine(box string, rect overlay.Rect, event MouseEvent) (string, bool) {
-	if !rect.Contains(event.X, event.Y) {
-		return "", false
-	}
-	lines := strings.Split(box, "\n")
-	index := event.Y - rect.Top
-	if index < 0 || index >= len(lines) {
-		return "", false
-	}
-	return ansi.Strip(lines[index]), true
-}
-
-// handleMenuMouse handles clicks and wheel movement over the open menu.
+// handleMenuMouse handles hover, clicks, and wheel movement over the open menu.
 func (e FileExplorer) handleMenuMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	menu := e.state.menu
 	if menu == nil {
 		return e, nil
 	}
-	if event.Wheel != 0 {
-		menu.cursor = (menu.cursor + event.Wheel*mouseWheelStep(height) + len(explorerMenuItems)) % len(explorerMenuItems)
-		return e, nil
+	id, closed := menu.handleMouse(styles, width, height, event)
+	if id != "" {
+		return e.runMenuAction(id)
 	}
-	if event.Button != MouseButtonLeft {
-		if event.Button == MouseButtonRight {
-			e.state.menu = nil
-		}
-		return e, nil
-	}
-	box := e.renderExplorerMenu(styles)
-	rect := overlay.PlaceBounds(box, width, height, menu.x+1, menu.y)
-	if !rect.Contains(event.X, event.Y) {
+	if closed {
+		menu = nil
 		e.state.menu = nil
-		return e, nil
-	}
-	line, ok := mouseMenuLine(box, rect, event)
-	if !ok {
-		return e, nil
-	}
-	for index, item := range explorerMenuItems {
-		if strings.Contains(line, item.label) {
-			menu.cursor = index
-			return e.runMenuAction(item.id)
-		}
 	}
 	return e, nil
+}
+
+// handleMenuHover moves the menu highlight to the row under the pointer.
+func (e FileExplorer) handleMenuHover(styles theme.Styles, width, height int, event MouseEvent) Screen {
+	if e.state.menu == nil {
+		return e
+	}
+	e.state.menu.hover(styles, width, height, event)
+	return e
 }
 
 // openMenuAt opens the context menu at a content-relative cell.
@@ -228,40 +192,25 @@ func (e FileExplorer) openMenuAt(x, y int) (Screen, tea.Cmd) {
 	if y < 0 {
 		y = 0
 	}
-	e.state.menu = &explorerMenu{cursor: 0, x: x, y: y}
+	e.state.menu = e.explorerContextMenu(x, y)
 	return e, nil
 }
 
-// explorerMenuBox places the menu at the clicked cell.
+// explorerMenuView places the menu at the clicked cell.
 func (e FileExplorer) explorerMenuView(styles theme.Styles, base string, width, height int) string {
 	menu := e.state.menu
 	if menu == nil {
 		return base
 	}
-	return overlay.Place(base, e.renderExplorerMenu(styles), width, height, menu.x+1, menu.y)
+	return menu.Overlay(base, styles, width, height)
 }
 
-// handleMenuHover moves the menu highlight to the row under the pointer. Rows
-// outside the popup leave the keyboard highlight alone.
-func (e FileExplorer) handleMenuHover(styles theme.Styles, width, height int, event MouseEvent) Screen {
-	menu := e.state.menu
-	if menu == nil {
-		return e
+// menuKey returns the first configured key for an action, or "" when the
+// action is unbound.
+func menuKey(keys keymap.Map, screen, action string) string {
+	bindings := keys.Keys(screen, action)
+	if len(bindings) == 0 {
+		return ""
 	}
-	box := e.renderExplorerMenu(styles)
-	rect := overlay.PlaceBounds(box, width, height, menu.x+1, menu.y)
-	if !rect.Contains(event.X, event.Y) {
-		return e
-	}
-	line, ok := mouseMenuLine(box, rect, event)
-	if !ok {
-		return e
-	}
-	for index, item := range explorerMenuItems {
-		if strings.Contains(line, item.label) {
-			menu.cursor = index
-			return e
-		}
-	}
-	return e
+	return keymap.DisplayKey(bindings[0])
 }

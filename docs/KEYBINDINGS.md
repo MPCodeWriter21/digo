@@ -27,7 +27,7 @@ Mouse reporting is on by default; set `ui.mouse = false` to turn it off.
 | Click a list row | Select it. In Settings it moves the focused field or section header. |
 | Double click a row | Run the row's primary action: open in Explorer, file info in Duplicates and Temp files, activate the field or fold the section in Settings. |
 | Click an action chip | Run that chip. Every tab paints one row of `[bracketed]` chips under the status line. |
-| Right click in Explorer | Open the Explorer context menu at the pointer. It offers open, history, parent, reload, analyze, copy path, info, edit, rename, new folder, new file, and delete. `esc` or a click outside closes it. |
+| Right click a list | Open the shared context menu at the pointer. It groups the actions that apply to the tab, shows the configured shortcut next to each command, greys out commands that cannot run, and paints Delete with the error color. The Explorer menu adds navigation, clipboard, and create actions; the Overview, Duplicate finder, Temp files, and Statistics menus cover their scan and file actions. `esc`, `q`, or a click outside closes it. |
 | Mouse back / forward button | Move through the Explorer history. |
 | Click outside a popup | Cancel a delete, rename, or move confirmation, or close help, file info, paste, and prompts. A click outside a focused terminal detaches it. |
 | Click a terminal dock chip | Restore that minimized terminal session. The wheel over the dock restores the first minimized session. |

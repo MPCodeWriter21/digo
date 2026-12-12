@@ -209,17 +209,16 @@ func TestExplorerContextMenuClickRunsItem(t *testing.T) {
 	next, _ := finder.HandleMouse(testStyles(), 100, 30, MouseEvent{X: 4, Y: 8, Button: MouseButtonRight})
 	finder = next.(FileExplorer)
 	menu := finder.state.menu
-	if menu == nil || menu.x != 4 || menu.y != 8 {
+	if menu == nil || menu.X != 4 || menu.Y != 8 {
 		t.Fatalf("menu = %+v, want it at the clicked cell", menu)
 	}
 
-	// The menu is placed at the clicked cell, so the label rows sit at the
-	// placed top plus one for the "Actions" title row.
-	box := finder.renderExplorerMenu(testStyles())
-	rect := overlay.PlaceBounds(box, 100, 30, menu.x+1, menu.y)
+	// Bounds covers the styled popup, so item rows start one row below the
+	// placed top.
+	rect := menu.Bounds(testStyles(), 100, 30)
 	labelRow := -1
-	for index, item := range explorerMenuItems {
-		if item.id == "refresh" {
+	for index, row := range menu.rows(testStyles()) {
+		if row.item >= 0 && menu.Items[row.item].ID == "refresh" {
 			labelRow = index
 		}
 	}
@@ -362,14 +361,13 @@ func TestExplorerMenuHoverMovesHighlight(t *testing.T) {
 	if screen.state.menu == nil {
 		t.Fatal("right click did not open the menu")
 	}
-	box := screen.renderExplorerMenu(testStyles())
-	rect := overlay.PlaceBounds(box, 100, 30, screen.state.menu.x+1, screen.state.menu.y)
+	rect := screen.state.menu.Bounds(testStyles(), 100, 30)
 	// Row two below the title is the second item.
 	next, _ = screen.HandleMouse(testStyles(), 100, 30, MouseEvent{
-		X: rect.Left + 2, Y: rect.Top + 3, Motion: true,
+		X: rect.Left + 2, Y: rect.Top + 5, Motion: true,
 	})
 	screen = next.(FileExplorer)
-	if screen.state.menu.cursor != 1 {
-		t.Fatalf("menu hover cursor = %d, want 1", screen.state.menu.cursor)
+	if screen.state.menu.Cursor != 1 {
+		t.Fatalf("menu hover cursor = %d, want 1", screen.state.menu.Cursor)
 	}
 }

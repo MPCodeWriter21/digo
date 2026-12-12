@@ -103,7 +103,7 @@ type explorerState struct {
 	analysisCursor int
 
 	search  searchState
-	menu    *explorerMenu
+	menu    *ContextMenu
 	term    *terminalUI
 	preview previewState
 

@@ -134,6 +134,7 @@ type duplicateState struct {
 	lastRename *batch.Result
 	lastMove   *batch.MoveResult
 	info       *infoPanel
+	menu       *ContextMenu
 }
 
 // DuplicateFinder is the duplicate-finder screen.
@@ -273,6 +274,9 @@ func (d DuplicateFinder) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	if state.deleting {
 		state.status = "Deletion is in progress..."
 		return d, nil
+	}
+	if state.menu != nil {
+		return d.handleMenuKey(key)
 	}
 	if state.rules != nil {
 		screen, command, _ := d.handleRulesKey(key)
@@ -1405,6 +1409,9 @@ func (d DuplicateFinder) View(styles theme.Styles, width, height int) string {
 	}
 	if state.info != nil {
 		view = overlay.Center(view, state.info.view(styles, width, height), width, height)
+	}
+	if state.menu != nil {
+		view = state.menu.Overlay(view, styles, width, height)
 	}
 	return view
 }

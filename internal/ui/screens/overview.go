@@ -94,6 +94,7 @@ type overviewState struct {
 	cursor int
 	offset int
 	info   *infoPanel
+	menu   *ContextMenu
 
 	// hoverRow is the report line under the pointer, or -1. hoverAction names
 	// the action chip under the pointer.
@@ -188,6 +189,9 @@ func (s OverviewScreen) Update(msg tea.Msg) (Screen, tea.Cmd) {
 
 func (s OverviewScreen) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	state := s.state
+	if state.menu != nil {
+		return s.handleMenuKey(key)
+	}
 	if state.info != nil {
 		switch key.String() {
 		case "esc", "i":
@@ -613,6 +617,9 @@ func (s OverviewScreen) View(styles theme.Styles, width, height int) string {
 	view := strings.Join(rendered, "\n")
 	if state.info != nil {
 		view = overlay.Center(view, state.info.view(styles, width, height), width, height)
+	}
+	if state.menu != nil {
+		view = state.menu.Overlay(view, styles, width, height)
 	}
 	return view
 }

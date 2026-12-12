@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Right-clicking a list in the Explorer, Overview, Duplicate finder, Temp files,
+  or Statistics opens one shared context menu. The menu groups the actions that
+  apply to the tab, shows each configured shortcut, greys out commands that
+  cannot run, and paints Delete with the error color. It flips and clamps to
+  stay on screen, moves its highlight under the pointer, and closes on `esc`,
+  `q`, or a click outside. The Explorer menu keeps its navigation, clipboard,
+  and create actions.
 - The Explorer preview syntax highlights recognized source and configuration
   files with the active palette and shows the detected language in the panel
   title. `ui.preview_syntax` (default `true`) turns the coloring off. The style

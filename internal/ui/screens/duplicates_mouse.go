@@ -12,7 +12,14 @@ import (
 func (d DuplicateFinder) HandleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	state := d.state
 	if event.Motion {
+		if state.menu != nil {
+			state.menu.hover(styles, width, height, event)
+			return d, nil
+		}
 		return d.handleHover(styles, width, height, event), nil
+	}
+	if state.menu != nil {
+		return d.handleMenuMouse(styles, width, height, event)
 	}
 	if state.rules != nil {
 		return d, nil
@@ -79,6 +86,17 @@ func (d DuplicateFinder) HandleMouse(styles theme.Styles, width, height int, eve
 		return d.runAction(id)
 	}
 
+	if event.Wheel == 0 && event.Button == MouseButtonRight {
+		visible := height - 5
+		if visible < 1 {
+			visible = 1
+		}
+		if index, ok := mouseListIndex(event.Y, 4, state.offset, len(state.rows), visible); ok {
+			state.cursor = index
+			state.normalizeCursor()
+		}
+		return d.openMenuAt(event.X, event.Y)
+	}
 	if event.Wheel != 0 {
 		state.cursor = clampMouseIndex(state.cursor+event.Wheel*mouseWheelStep(height), len(state.rows))
 		state.normalizeCursor()

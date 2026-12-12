@@ -56,6 +56,7 @@ type statsState struct {
 	byCount bool
 	cursor  int
 	offset  int
+	menu    *ContextMenu
 
 	// hoverRow is the table row under the pointer, or -1. hoverAction names
 	// the action chip under the pointer.
@@ -137,6 +138,9 @@ func (s StatsScreen) Update(msg tea.Msg) (Screen, tea.Cmd) {
 
 func (s StatsScreen) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	state := s.state
+	if state.menu != nil {
+		return s.handleMenuKey(key)
+	}
 	switch state.options.Keys.Resolve("stats", key.String()) {
 	case "enter", "s":
 		if state.running {
