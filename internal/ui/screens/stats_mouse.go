@@ -9,6 +9,9 @@ import (
 // HandleMouse implements MouseHandler for the statistics table.
 func (s StatsScreen) HandleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	state := s.state
+	if event.Motion {
+		return s.handleHover(styles, width, height, event), nil
+	}
 	if id, ok := actionBarHit(styles, statsActions, width, event.X, event.Y, 3, event); ok {
 		return s.runAction(id)
 	}
@@ -29,4 +32,21 @@ func (s StatsScreen) HandleMouse(styles theme.Styles, width, height int, event M
 	}
 	state.cursor = index
 	return s, nil
+}
+
+// handleHover updates the pointer highlight without moving the cursor.
+func (s StatsScreen) handleHover(styles theme.Styles, width, height int, event MouseEvent) Screen {
+	state := s.state
+	if id := actionBarHover(styles, statsActions, width, event.X, event.Y, 3, event); id != "" {
+		state.hoverAction = id
+		state.hoverRow = -1
+		return s
+	}
+	state.hoverAction = ""
+	visible := height - 7
+	if visible < 1 {
+		visible = 1
+	}
+	state.hoverRow = hoverListIndex(event.Y, 5, state.offset, len(state.result.Types), visible)
+	return s
 }

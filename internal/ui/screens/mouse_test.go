@@ -113,13 +113,13 @@ func TestActionBarHitIsExact(t *testing.T) {
 		{ID: "min", Label: "[min size]"},
 	}
 	plain := ansi.Strip(func() string {
-		bar, _ := renderActionBar(styles, actions, 200)
+		bar, _ := renderActionBar(styles, actions, 200, "")
 		return bar
 	}())
 	if plain != "[scan]  [cancel]  [min size]" {
 		t.Fatalf("bar = %q", plain)
 	}
-	_, spans := renderActionBar(styles, actions, 200)
+	_, spans := renderActionBar(styles, actions, 200, "")
 	for _, span := range spans {
 		if got, ok := actionAt(spans, span.Start); !ok || got != span.ID {
 			t.Fatalf("first cell of %s mapped to %q ok=%v", span.ID, got, ok)
@@ -139,7 +139,7 @@ func TestActionBarHitIsExact(t *testing.T) {
 func TestDuplicateScanChipStartsScan(t *testing.T) {
 	screen := NewDuplicates(DuplicateOptions{Root: t.TempDir()})
 	finder := screen.(DuplicateFinder)
-	_, spans := renderActionBar(testStyles(), duplicateActions, 200)
+	_, spans := renderActionBar(testStyles(), duplicateActions, 200, "")
 	scan := spans[0]
 	event := MouseEvent{X: scan.Start, Y: 3, Button: MouseButtonLeft}
 	next, cmd := finder.HandleMouse(testStyles(), 80, 24, event)
@@ -157,7 +157,7 @@ func TestDuplicateScanChipStartsScan(t *testing.T) {
 
 func TestTempAndStatsScanChipsStart(t *testing.T) {
 	temp := NewTemp(TempOptions{Root: t.TempDir()}).(TempFinder)
-	_, spans := renderActionBar(testStyles(), tempActions, 200)
+	_, spans := renderActionBar(testStyles(), tempActions, 200, "")
 	next, cmd := temp.HandleMouse(testStyles(), 80, 24, MouseEvent{X: spans[0].Start, Y: 3, Button: MouseButtonLeft})
 	temp = next.(TempFinder)
 	if !temp.state.running || cmd == nil {
@@ -168,7 +168,7 @@ func TestTempAndStatsScanChipsStart(t *testing.T) {
 	}
 
 	stats := NewStats(StatsOptions{Root: t.TempDir()}).(StatsScreen)
-	_, spans = renderActionBar(testStyles(), statsActions, 200)
+	_, spans = renderActionBar(testStyles(), statsActions, 200, "")
 	nextStats, cmd := stats.HandleMouse(testStyles(), 80, 24, MouseEvent{X: spans[0].Start, Y: 3, Button: MouseButtonLeft})
 	stats = nextStats.(StatsScreen)
 	if !stats.state.running || cmd == nil {
@@ -181,10 +181,10 @@ func TestTempAndStatsScanChipsStart(t *testing.T) {
 
 func TestExplorerNavChipsAndContextMenu(t *testing.T) {
 	finder := NewExplorer(ExplorerOptions{Root: t.TempDir()}).(FileExplorer)
-	if got := renderExplorerNav(testStyles(), 100); !strings.Contains(ansi.Strip(got), "[back]") {
+	if got := renderExplorerNav(testStyles(), 100, ""); !strings.Contains(ansi.Strip(got), "[back]") {
 		t.Fatalf("nav bar = %q", got)
 	}
-	_, spans := renderActionBar(testStyles(), explorerNavItems, 100)
+	_, spans := renderActionBar(testStyles(), explorerNavItems, 100, "")
 	next, _ := finder.HandleMouse(testStyles(), 100, 24, MouseEvent{X: spans[0].Start, Y: 3, Button: MouseButtonLeft})
 	finder = next.(FileExplorer)
 	if finder.state.status == "" {
@@ -282,5 +282,94 @@ func TestDestructiveDialogClickOutsideCancels(t *testing.T) {
 	finder = next.(DuplicateFinder)
 	if finder.state.dialog != nil {
 		t.Fatal("click outside the delete dialog did not cancel it")
+	}
+}
+
+func TestActionBarHoverIsExact(t *testing.T) {
+	styles := testStyles()
+	actions := []Action{
+		{ID: "scan", Label: "[scan]"},
+		{ID: "cancel", Label: "[cancel]"},
+	}
+	_, spans := renderActionBar(styles, actions, 200, "")
+	for _, span := range spans {
+		hover := actionBarHover(styles, actions, 200, span.Start, 3, 3, MouseEvent{Motion: true})
+		if hover != span.ID {
+			t.Fatalf("hover at %d = %q, want %q", span.Start, hover, span.ID)
+		}
+	}
+	if got := actionBarHover(styles, actions, 200, 1, 4, 3, MouseEvent{Motion: true}); got != "" {
+		t.Fatalf("hover off the action row = %q", got)
+	}
+	if got := actionBarHover(styles, actions, 200, spans[0].Start, 3, 3, MouseEvent{Button: MouseButtonLeft}); got != "" {
+		t.Fatalf("a press produced hover %q", got)
+	}
+}
+
+func TestExplorerHoverTintsRowsWithoutMovingCursor(t *testing.T) {
+	root := t.TempDir()
+	writeExplorerFile(t, filepath.Join(root, "a.txt"), "alpha")
+	writeExplorerFile(t, filepath.Join(root, "b.txt"), "beta")
+
+	screen := NewExplorer(ExplorerOptions{Root: root, PreviewEnabled: false}).(FileExplorer)
+	before := screen.state.cursor
+	next, command := screen.HandleMouse(testStyles(), 100, 24, MouseEvent{X: 5, Y: 5, Motion: true})
+	screen = next.(FileExplorer)
+	if command != nil {
+		t.Fatal("hover returned a command")
+	}
+	if screen.state.hoverRow != 1 {
+		t.Fatalf("hover row = %d, want 1", screen.state.hoverRow)
+	}
+	if screen.state.cursor != before {
+		t.Fatalf("hover moved the cursor from %d to %d", before, screen.state.cursor)
+	}
+	view := screen.View(testStyles(), 100, 24)
+	if !strings.Contains(view, "b.txt") {
+		t.Fatal("hovered row is not rendered")
+	}
+
+	next, _ = screen.HandleMouse(testStyles(), 100, 24, MouseEvent{X: 5, Y: 20, Motion: true})
+	screen = next.(FileExplorer)
+	if screen.state.hoverRow != -1 {
+		t.Fatalf("hover outside the list = %d, want -1", screen.state.hoverRow)
+	}
+}
+
+func TestExplorerNavChipHover(t *testing.T) {
+	screen := NewExplorer(ExplorerOptions{Root: t.TempDir()}).(FileExplorer)
+	_, spans := renderActionBar(testStyles(), explorerNavItems, 100, "")
+	next, _ := screen.HandleMouse(testStyles(), 100, 24, MouseEvent{
+		X: spans[1].Start, Y: 3, Motion: true,
+	})
+	screen = next.(FileExplorer)
+	if screen.state.hoverAction != explorerNavItems[1].ID {
+		t.Fatalf("hover chip = %q, want %q", screen.state.hoverAction, explorerNavItems[1].ID)
+	}
+	next, _ = screen.HandleMouse(testStyles(), 100, 24, MouseEvent{X: 1, Y: 8, Motion: true})
+	screen = next.(FileExplorer)
+	if screen.state.hoverAction != "" {
+		t.Fatalf("chip hover did not clear: %q", screen.state.hoverAction)
+	}
+}
+
+func TestExplorerMenuHoverMovesHighlight(t *testing.T) {
+	root := t.TempDir()
+	writeExplorerFile(t, filepath.Join(root, "a.txt"), "alpha")
+	screen := NewExplorer(ExplorerOptions{Root: root}).(FileExplorer)
+	next, _ := screen.HandleMouse(testStyles(), 100, 30, MouseEvent{X: 5, Y: 4, Button: MouseButtonRight})
+	screen = next.(FileExplorer)
+	if screen.state.menu == nil {
+		t.Fatal("right click did not open the menu")
+	}
+	box := screen.renderExplorerMenu(testStyles())
+	rect := overlay.PlaceBounds(box, 100, 30, screen.state.menu.x+1, screen.state.menu.y)
+	// Row two below the title is the second item.
+	next, _ = screen.HandleMouse(testStyles(), 100, 30, MouseEvent{
+		X: rect.Left + 2, Y: rect.Top + 3, Motion: true,
+	})
+	screen = next.(FileExplorer)
+	if screen.state.menu.cursor != 1 {
+		t.Fatalf("menu hover cursor = %d, want 1", screen.state.menu.cursor)
 	}
 }

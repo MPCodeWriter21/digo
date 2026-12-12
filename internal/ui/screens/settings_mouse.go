@@ -10,6 +10,9 @@ import (
 // HandleMouse implements MouseHandler for the settings form.
 func (s SettingsScreen) HandleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	state := s.state
+	if event.Motion {
+		return s.handleHover(width, height, event), nil
+	}
 	if state.themePicker != nil {
 		return s.handleThemePickerMouse(styles, width, height, event)
 	}
@@ -121,4 +124,16 @@ func (s SettingsScreen) cancelThemePicker() (Screen, tea.Cmd) {
 		return s, previewTheme(original)
 	}
 	return s, nil
+}
+
+// handleHover updates the pointer highlight over the form rows. Modal state
+// keeps the pointer inert.
+func (s SettingsScreen) handleHover(width, height int, event MouseEvent) Screen {
+	state := s.state
+	if state.themePicker != nil || state.editing || state.filtering {
+		return s
+	}
+	entries, top, visible, _ := state.layout(height)
+	state.hover = hoverListIndex(event.Y, top, state.offset, len(entries), visible)
+	return s
 }

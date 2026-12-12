@@ -11,6 +11,9 @@ import (
 // HandleMouse implements MouseHandler for the duplicate finder.
 func (d DuplicateFinder) HandleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	state := d.state
+	if event.Motion {
+		return d.handleHover(styles, width, height, event), nil
+	}
 	if state.rules != nil {
 		return d, nil
 	}
@@ -106,4 +109,25 @@ func (d DuplicateFinder) HandleMouse(styles theme.Styles, width, height int, eve
 		return d, nil
 	}
 	return d.openInfo()
+}
+
+// handleHover updates the pointer highlight without moving the cursor.
+func (d DuplicateFinder) handleHover(styles theme.Styles, width, height int, event MouseEvent) Screen {
+	state := d.state
+	if state.rules != nil || state.minDialog != nil || state.dialog != nil ||
+		state.rename != nil || state.moveBox != nil || state.info != nil {
+		return d
+	}
+	if id := actionBarHover(styles, duplicateActions, width, event.X, event.Y, 3, event); id != "" {
+		state.hoverAction = id
+		state.hoverRow = -1
+		return d
+	}
+	state.hoverAction = ""
+	visible := height - 5
+	if visible < 1 {
+		visible = 1
+	}
+	state.hoverRow = hoverListIndex(event.Y, 4, state.offset, len(state.rows), visible)
+	return d
 }

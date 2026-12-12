@@ -90,6 +90,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Moving the pointer now highlights the row, action chip, tab, or context-menu
+  item under it with a subtle background tint, without moving the cursor or
+  switching tabs. Cursor and multi-selection keep their stronger highlight.
+  Pointer motion reporting uses the terminal's all-motion mode and repeated
+  cells are dropped before a repaint.
 - The Settings tab groups its fields into collapsible sections — Interface,
   Explorer, Analysis, Duplicates, Temp files, Terminal, and Deletion — with
   `/` live filtering, `[` and `]` section jumps, a pinned header while

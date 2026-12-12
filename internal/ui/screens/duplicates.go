@@ -119,6 +119,11 @@ type duplicateState struct {
 	offset   int
 	selected map[string]struct{}
 
+	// hoverRow is the list row under the pointer, or -1. hoverAction names
+	// the action chip under the pointer.
+	hoverRow    int
+	hoverAction string
+
 	dialog    *deleteDialog
 	minDialog *minSizeDialog
 	rules     *ruleEditor
@@ -151,6 +156,7 @@ func NewDuplicates(options DuplicateOptions) Screen {
 		options:  options,
 		events:   make(chan tea.Msg, 32),
 		selected: make(map[string]struct{}),
+		hoverRow: -1,
 	}}
 }
 
@@ -1369,7 +1375,7 @@ func (d DuplicateFinder) View(styles theme.Styles, width, height int) string {
 	if state.err != nil {
 		statusStyle = styles.Error
 	}
-	bar, _ := renderActionBar(styles, duplicateActions, width)
+	bar, _ := renderActionBar(styles, duplicateActions, width, state.hoverAction)
 	lines = append(lines, statusStyle.Render(truncatePlain(state.statusText(width), width)), bar)
 
 	if len(state.rows) == 0 {
@@ -1450,13 +1456,14 @@ func (d DuplicateFinder) renderRows(styles theme.Styles, width, listHeight int) 
 	lines := make([]string, 0, listHeight)
 	for index := state.offset; index < end; index++ {
 		row := state.rows[index]
-		line := state.renderRow(styles, width, row, index == state.cursor)
+		hover := index == state.hoverRow && index != state.cursor && row.section == ""
+		line := state.renderRow(styles, width, row, index == state.cursor, hover)
 		lines = append(lines, line)
 	}
 	return lines
 }
 
-func (s *duplicateState) renderRow(styles theme.Styles, width int, row duplicateRow, cursor bool) string {
+func (s *duplicateState) renderRow(styles theme.Styles, width int, row duplicateRow, cursor, hover bool) string {
 	if row.section != "" {
 		style := styles.Title
 		switch {
@@ -1468,7 +1475,7 @@ func (s *duplicateState) renderRow(styles theme.Styles, width int, row duplicate
 		return " " + style.Render(truncatePlain(row.section, maxInt(4, width-1)))
 	}
 	if row.dirGroup >= 0 {
-		return s.renderDirectoryRow(styles, width, row, cursor)
+		return s.renderDirectoryRow(styles, width, row, cursor, hover)
 	}
 	group := s.groupAt(row)
 
@@ -1483,6 +1490,8 @@ func (s *duplicateState) renderRow(styles theme.Styles, width int, row duplicate
 	if cursor {
 		background = styles.Palette.Selection
 	} else if selectedFile {
+		background = styles.Palette.Selected
+	} else if hover {
 		background = styles.Palette.Selected
 	}
 	body := styles.Body

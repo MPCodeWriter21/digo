@@ -23,6 +23,7 @@ Mouse reporting is on by default; set `ui.mouse = false` to turn it off.
 | Click a tab | Activate that tab. When the bar overflows, the compact tab cycles to the next tab on a click. |
 | Wheel over the tab bar | Cycle tabs; wheel down goes forward. |
 | Wheel over the content | Scroll the active list by a small page step. |
+| Move the pointer | Tint the row, action chip, tab, or menu item under it. The cursor and the active tab do not change. |
 | Click a list row | Select it. In Settings it moves the focused field or section header. |
 | Double click a row | Run the row's primary action: open in Explorer, file info in Duplicates and Temp files, activate the field or fold the section in Settings. |
 | Click an action chip | Run that chip. Every tab paints one row of `[bracketed]` chips under the status line. |

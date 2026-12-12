@@ -197,3 +197,61 @@ func TestIsDoubleClick(t *testing.T) {
 		t.Fatal("different cell counted as a double click")
 	}
 }
+
+func mouseMotion(x, y int) tea.MouseMsg {
+	return tea.MouseMsg{Action: tea.MouseActionMotion, Button: tea.MouseButtonNone, X: x, Y: y}
+}
+
+func TestMotionHoversTabsThenContent(t *testing.T) {
+	model := testModel()
+	spans, compact := tabSpans(model.catalog, model.width)
+	if compact {
+		t.Fatal("test model fell back to the compact tab bar")
+	}
+	updated, _ := model.Update(mouseMotion(spans[2].start, tabRow))
+	model = updated.(Model)
+	if model.hoverTab != 2 {
+		t.Fatalf("hover tab = %d, want 2", model.hoverTab)
+	}
+	if got := ansi.Strip(model.renderTabs()); !strings.Contains(got, "Duplicates") {
+		t.Fatalf("tab bar lost its titles: %q", got)
+	}
+
+	updated, _ = model.Update(mouseMotion(5, contentTop+6))
+	model = updated.(Model)
+	if model.hoverTab != -1 {
+		t.Fatalf("hover tab stayed %d after leaving the bar", model.hoverTab)
+	}
+	if !model.hoverValid || model.hoverCellX != 4 || model.hoverCellY != 6 {
+		t.Fatalf("hover cell = (%d,%d) valid=%v", model.hoverCellX, model.hoverCellY, model.hoverValid)
+	}
+
+	// A repeated cell must not repaint the screen.
+	updated, _ = model.Update(mouseMotion(5, contentTop+6))
+	model = updated.(Model)
+	if model.hoverCellX != 4 || model.hoverCellY != 6 {
+		t.Fatal("repeated motion moved the hover cell")
+	}
+}
+
+func TestMotionOutsideContentClearsHover(t *testing.T) {
+	model := testModel()
+	updated, _ := model.Update(mouseMotion(5, contentTop+6))
+	model = updated.(Model)
+	updated, _ = model.Update(mouseMotion(5, 0))
+	model = updated.(Model)
+	if !model.hoverValid || model.hoverCellX != -1 || model.hoverCellY != -1 {
+		t.Fatalf("cleared hover cell = (%d,%d) valid=%v", model.hoverCellX, model.hoverCellY, model.hoverValid)
+	}
+}
+
+func TestDragMotionDoesNotHover(t *testing.T) {
+	model := testModel()
+	updated, _ := model.Update(tea.MouseMsg{
+		Action: tea.MouseActionMotion, Button: tea.MouseButtonLeft, X: 5, Y: contentTop + 6,
+	})
+	model = updated.(Model)
+	if model.hoverValid {
+		t.Fatal("dragging was treated as hover")
+	}
+}

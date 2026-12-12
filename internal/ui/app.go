@@ -60,6 +60,14 @@ type Model struct {
 	lastClickX      int
 	lastClickY      int
 	lastClickScreen screens.ID
+
+	// hoverTab is the tab under the pointer, or -1. hoverCell and hoverScreen
+	// deduplicate motion events before they reach the active screen.
+	hoverTab    int
+	hoverCellX  int
+	hoverCellY  int
+	hoverScreen screens.ID
+	hoverValid  bool
 }
 
 // New builds the root model with a placeholder for every tab.
@@ -75,6 +83,7 @@ func New(opts Options) Model {
 		catalog:      catalog,
 		screens:      make(map[screens.ID]screens.Screen, len(catalog)),
 		mouseEnabled: !opts.DisableMouse,
+		hoverTab:     -1,
 	}
 	if model.versionLabel == "" {
 		model.versionLabel = "digo"
@@ -465,7 +474,11 @@ func (m Model) renderTabs() string {
 			parts = append(parts, m.styles.TabActive.Render(descriptor.Title))
 			continue
 		}
-		parts = append(parts, m.styles.TabIdle.Render(descriptor.Title))
+		style := m.styles.TabIdle
+		if i == m.hoverTab {
+			style = style.Background(m.styles.Palette.Selected).Foreground(m.styles.Palette.Foreground)
+		}
+		parts = append(parts, style.Render(descriptor.Title))
 	}
 
 	line := strings.Join(parts, m.styles.Separator.Render(" "))

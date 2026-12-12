@@ -11,6 +11,9 @@ import (
 // HandleMouse implements MouseHandler for the temp-file finder.
 func (t TempFinder) HandleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	state := t.state
+	if event.Motion {
+		return t.handleHover(styles, width, height, event), nil
+	}
 	if state.dialog != nil {
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
 			mouseOutside(state.dialog.view(styles, width, height), width, height, event) {
@@ -89,4 +92,24 @@ func (t TempFinder) HandleMouse(styles theme.Styles, width, height int, event Mo
 		return t, nil
 	}
 	return t.openInfo()
+}
+
+// handleHover updates the pointer highlight without moving the cursor.
+func (t TempFinder) handleHover(styles theme.Styles, width, height int, event MouseEvent) Screen {
+	state := t.state
+	if state.dialog != nil || state.rename != nil || state.moveBox != nil || state.info != nil {
+		return t
+	}
+	if id := actionBarHover(styles, tempActions, width, event.X, event.Y, 3, event); id != "" {
+		state.hoverAction = id
+		state.hoverRow = -1
+		return t
+	}
+	state.hoverAction = ""
+	visible := height - 5
+	if visible < 1 {
+		visible = 1
+	}
+	state.hoverRow = hoverListIndex(event.Y, 4, state.offset, len(state.rows), visible)
+	return t
 }

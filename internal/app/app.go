@@ -235,7 +235,7 @@ func Run(opts Options) error {
 
 	programOptions := []tea.ProgramOption{tea.WithAltScreen()}
 	if cfg.UI.Mouse {
-		programOptions = append(programOptions, tea.WithMouseCellMotion())
+		programOptions = append(programOptions, tea.WithMouseAllMotion())
 	}
 	program := tea.NewProgram(model, programOptions...)
 	if _, err := program.Run(); err != nil {

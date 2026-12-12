@@ -56,6 +56,11 @@ type statsState struct {
 	byCount bool
 	cursor  int
 	offset  int
+
+	// hoverRow is the table row under the pointer, or -1. hoverAction names
+	// the action chip under the pointer.
+	hoverRow    int
+	hoverAction string
 }
 
 // StatsScreen shows file-type breakdowns by count and size.
@@ -66,8 +71,9 @@ type StatsScreen struct {
 // NewStats builds the statistics screen.
 func NewStats(options StatsOptions) Screen {
 	return StatsScreen{state: &statsState{
-		options: options,
-		events:  make(chan tea.Msg, 32),
+		options:  options,
+		events:   make(chan tea.Msg, 32),
+		hoverRow: -1,
 	}}
 }
 
@@ -331,7 +337,7 @@ func (s StatsScreen) View(styles theme.Styles, width, height int) string {
 	if state.err != nil {
 		statusStyle = styles.Error
 	}
-	bar, _ := renderActionBar(styles, statsActions, width)
+	bar, _ := renderActionBar(styles, statsActions, width, state.hoverAction)
 	lines = append(lines, statusStyle.Render(truncatePlain(state.statusText(), width)), bar)
 
 	if len(state.result.Types) == 0 {
@@ -471,7 +477,11 @@ func (s StatsScreen) renderTable(styles theme.Styles, width, height int) []strin
 		if barRoom >= 8 {
 			line += "  " + styles.Success.Render(statBar(stat.SizePercent, barRoom))
 		}
-		lines = append(lines, prefix+nameStyle.Render(line))
+		rendered := prefix + nameStyle.Render(line)
+		if index == state.hoverRow && index != state.cursor {
+			rendered = styles.Hover(rendered, width)
+		}
+		lines = append(lines, rendered)
 	}
 	return lines
 }

@@ -22,8 +22,9 @@ type actionSpan struct {
 
 // renderActionBar draws the chips joined by two spaces and returns the exact
 // cell range of every chip. Rendering and hit-testing share this function so a
-// click always lands on the chip the user sees.
-func renderActionBar(styles theme.Styles, actions []Action, width int) (string, []actionSpan) {
+// click always lands on the chip the user sees. hoverID is drawn with the hover
+// background; an empty string draws the idle bar.
+func renderActionBar(styles theme.Styles, actions []Action, width int, hoverID string) (string, []actionSpan) {
 	if len(actions) == 0 {
 		return "", nil
 	}
@@ -35,7 +36,11 @@ func renderActionBar(styles theme.Styles, actions []Action, width int) (string, 
 		if index > 0 {
 			gap = 2
 		}
-		label := styles.FooterKey.Render(action.Label)
+		style := styles.FooterKey
+		if action.ID != "" && action.ID == hoverID {
+			style = style.Background(styles.Palette.Selected).Foreground(styles.Palette.Foreground)
+		}
+		label := style.Render(action.Label)
 		size := lipgloss.Width(label)
 		if width > 0 && column+gap+size > width {
 			break
@@ -68,6 +73,17 @@ func actionBarHit(styles theme.Styles, actions []Action, width, x, y, row int, e
 	if event.Wheel != 0 || event.Button != MouseButtonLeft || event.Y != row {
 		return "", false
 	}
-	_, spans := renderActionBar(styles, actions, width)
+	_, spans := renderActionBar(styles, actions, width, "")
 	return actionAt(spans, x)
+}
+
+// actionBarHover resolves a motion event on the action row. A miss returns "",
+// which clears the hovered chip.
+func actionBarHover(styles theme.Styles, actions []Action, width, x, y, row int, event MouseEvent) string {
+	if !event.Motion || y != row {
+		return ""
+	}
+	_, spans := renderActionBar(styles, actions, width, "")
+	id, _ := actionAt(spans, x)
+	return id
 }

@@ -177,3 +177,22 @@ func TestPaintTruncatesWideLines(t *testing.T) {
 		t.Fatalf("width = %d, want 5", width)
 	}
 }
+
+func TestHoverTintsAndPadsTheLine(t *testing.T) {
+	previous := lipgloss.ColorProfile()
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(previous)
+
+	styles := NewStyles(Dark)
+	line := styles.Body.Render("ab") + "cd"
+	hovered := styles.Hover(line, 6)
+	if got := ansi.Strip(hovered); got != "abcd  " {
+		t.Fatalf("hovered text = %q, want %q", got, "abcd  ")
+	}
+	if hovered == line+"  " {
+		t.Fatal("hover added no background")
+	}
+	if plain := styles.Hover("", 3); ansi.Strip(plain) != "   " {
+		t.Fatalf("empty hover = %q", ansi.Strip(plain))
+	}
+}

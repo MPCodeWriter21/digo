@@ -122,7 +122,7 @@ func (s *duplicateState) selectAllButNewest() (int, int64) {
 
 // renderDirectoryRow draws a directory group header, a copy root, or one
 // nested file row.
-func (s *duplicateState) renderDirectoryRow(styles theme.Styles, width int, row duplicateRow, cursor bool) string {
+func (s *duplicateState) renderDirectoryRow(styles theme.Styles, width int, row duplicateRow, cursor, hover bool) string {
 	body := styles.Body
 	muted := styles.Muted
 	accent := styles.Accent
@@ -130,6 +130,8 @@ func (s *duplicateState) renderDirectoryRow(styles theme.Styles, width int, row 
 	background := lipgloss.Color("")
 	if cursor {
 		background = styles.Palette.Selection
+	} else if hover {
+		background = styles.Palette.Selected
 	}
 	copyEntry, group, ok := s.directoryCopy(row)
 	selected := false

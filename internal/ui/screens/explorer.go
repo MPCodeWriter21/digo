@@ -106,6 +106,11 @@ type explorerState struct {
 	menu    *explorerMenu
 	term    *terminalUI
 	preview previewState
+
+	// hoverRow is the list index under the pointer, or -1. hoverAction names
+	// the navigation chip under the pointer.
+	hoverRow    int
+	hoverAction string
 }
 
 // dirSize is one background directory-size result.
@@ -182,6 +187,7 @@ func NewExplorer(options ExplorerOptions) Screen {
 		dirSizes:   make(map[string]dirSize),
 		sizeActive: make(map[string]struct{}),
 		historyPos: -1,
+		hoverRow:   -1,
 		preview:    previewState{visible: options.PreviewEnabled},
 	}
 	if err := state.load(options.Root); err != nil {
@@ -1377,7 +1383,7 @@ func (e FileExplorer) View(styles theme.Styles, width, height int) string {
 	if state.err != nil {
 		statusStyle = styles.Error
 	}
-	lines = append(lines, statusStyle.Render(truncatePlain(state.statusLine(), width)), renderExplorerNav(styles, width))
+	lines = append(lines, statusStyle.Render(truncatePlain(state.statusLine(), width)), renderExplorerNav(styles, width, state.hoverAction))
 
 	listHeight := height - len(lines) - 1
 	if listHeight < 1 {
@@ -1503,10 +1509,13 @@ func (s *explorerState) renderEntry(styles theme.Styles, width, index int) strin
 	focused := index == s.cursor
 	_, selectedEntry := s.selected[entry.Path]
 
+	hovered := index == s.hoverRow && !focused && !selectedEntry
 	background := lipgloss.Color("")
 	if focused {
 		background = styles.Palette.Selection
 	} else if selectedEntry {
+		background = styles.Palette.Selected
+	} else if hovered {
 		background = styles.Palette.Selected
 	}
 	body := styles.Body

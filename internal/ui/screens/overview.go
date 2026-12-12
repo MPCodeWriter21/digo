@@ -94,6 +94,11 @@ type overviewState struct {
 	cursor int
 	offset int
 	info   *infoPanel
+
+	// hoverRow is the report line under the pointer, or -1. hoverAction names
+	// the action chip under the pointer.
+	hoverRow    int
+	hoverAction string
 }
 
 // OverviewScreen runs every analyzer and reports one directory summary.
@@ -104,8 +109,9 @@ type OverviewScreen struct {
 // NewOverview builds the overview screen.
 func NewOverview(options OverviewOptions) Screen {
 	return OverviewScreen{state: &overviewState{
-		options: options,
-		events:  make(chan tea.Msg, 32),
+		options:  options,
+		events:   make(chan tea.Msg, 32),
+		hoverRow: -1,
 	}}
 }
 
@@ -545,7 +551,7 @@ func (s OverviewScreen) View(styles theme.Styles, width, height int) string {
 		statusStyle = styles.Error
 	}
 	top = append(top, statusStyle.Render(truncatePlain(state.statusText(), width)))
-	bar, _ := renderActionBar(styles, overviewActions, width)
+	bar, _ := renderActionBar(styles, overviewActions, width, state.hoverAction)
 	top = append(top, bar)
 	if state.running {
 		top = append(top, styles.Muted.Render(truncatePlain(state.progressText(), width)))
@@ -583,6 +589,10 @@ func (s OverviewScreen) View(styles theme.Styles, width, height int) string {
 		text := truncatePlain(line.text, width)
 		if index == state.cursor && len(lines) > 0 {
 			rendered = append(rendered, styles.RowCursor.Render(text))
+			continue
+		}
+		if index == state.hoverRow {
+			rendered = append(rendered, styles.Hover(text, width))
 			continue
 		}
 		switch line.kind {

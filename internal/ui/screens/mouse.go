@@ -36,6 +36,9 @@ type MouseEvent struct {
 	Wheel  int // -1 wheel up, 1 wheel down, 0 click
 	Button MouseButton
 	Double bool
+	// Motion reports a pointer move without a pressed button. Screens update
+	// their hover state and never move the cursor for it.
+	Motion bool
 }
 
 // MouseHandler is implemented by screens that react to the mouse. Screens
@@ -56,6 +59,16 @@ func mouseListIndex(y, top, offset, count, visible int) (int, bool) {
 		return 0, false
 	}
 	return index, true
+}
+
+// hoverListIndex maps a motion row to a list index, or -1 when the pointer is
+// outside the visible rows.
+func hoverListIndex(y, top, offset, count, visible int) int {
+	index, ok := mouseListIndex(y, top, offset, count, visible)
+	if !ok {
+		return -1
+	}
+	return index
 }
 
 // mouseWheelStep is the small page step used for wheel scrolling.

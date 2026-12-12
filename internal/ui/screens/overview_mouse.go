@@ -20,6 +20,9 @@ func (s OverviewScreen) overviewMouseTop() int {
 // HandleMouse implements MouseHandler for the overview report.
 func (s OverviewScreen) HandleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	state := s.state
+	if event.Motion {
+		return s.handleHover(styles, width, height, event), nil
+	}
 	if state.info != nil {
 		if event.Wheel != 0 || event.Button != MouseButtonLeft {
 			return s, nil
@@ -72,4 +75,24 @@ func (s OverviewScreen) HandleMouse(styles theme.Styles, width, height int, even
 		return s, s.activate()
 	}
 	return s, nil
+}
+
+// handleHover updates the pointer highlight without moving the cursor.
+func (s OverviewScreen) handleHover(styles theme.Styles, width, height int, event MouseEvent) Screen {
+	state := s.state
+	if state.info != nil {
+		return s
+	}
+	if id := actionBarHover(styles, overviewActions, width, event.X, event.Y, 3, event); id != "" {
+		state.hoverAction = id
+		state.hoverRow = -1
+		return s
+	}
+	state.hoverAction = ""
+	visible := height - s.overviewMouseTop() - 1
+	if visible < 1 {
+		visible = 1
+	}
+	state.hoverRow = hoverListIndex(event.Y, s.overviewMouseTop(), state.offset, len(state.lines), visible)
+	return s
 }

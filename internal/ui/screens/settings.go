@@ -180,6 +180,7 @@ type settingsState struct {
 
 	cursor  int
 	offset  int
+	hover   int
 	editing bool
 	input   string
 	status  string
@@ -229,6 +230,7 @@ func NewSettings(options SettingsOptions) Screen {
 		screens:   options.StartScreens,
 		keys:      options.Keys,
 		collapsed: make(map[string]bool),
+		hover:     -1,
 		previewed: options.Config.Theme,
 		editor:    editorCommand,
 	}
@@ -1477,8 +1479,12 @@ func (s SettingsScreen) View(styles theme.Styles, width, height int) string {
 			if focused {
 				labelStyle = styles.Accent
 			}
-			lines = append(lines, prefix+labelStyle.Render(truncatePlain(
-				label, maxInt(4, width-2))))
+			rendered := prefix + labelStyle.Render(truncatePlain(
+				label, maxInt(4, width-2)))
+			if index == state.hover && !focused {
+				rendered = styles.Hover(rendered, width)
+			}
+			lines = append(lines, rendered)
 			continue
 		}
 		field := group.Fields[entry.fieldIndex]
@@ -1505,8 +1511,12 @@ func (s SettingsScreen) View(styles theme.Styles, width, height int) string {
 		}
 		label := fmt.Sprintf("%-*s", labelWidth, truncatePlain(field.Label, labelWidth))
 		valueWidth := maxInt(4, width-2-2-labelWidth-2)
-		lines = append(lines, prefix+marker+labelStyle.Render(label)+"  "+
-			valueStyle.Render(truncatePlain(value, valueWidth)))
+		rendered := prefix + marker + labelStyle.Render(label) + "  " +
+			valueStyle.Render(truncatePlain(value, valueWidth))
+		if index == state.hover && !focused {
+			rendered = styles.Hover(rendered, width)
+		}
+		lines = append(lines, rendered)
 	}
 
 	hint := "Select a setting to see what it changes."

@@ -52,9 +52,9 @@ var explorerNavItems = []Action{
 	{ID: "menu", Label: "[menu]"},
 }
 
-// renderExplorerNav draws the navigation row.
-func renderExplorerNav(styles theme.Styles, width int) string {
-	bar, _ := renderActionBar(styles, explorerNavItems, width)
+// renderExplorerNav draws the navigation row. hoverID tints one chip.
+func renderExplorerNav(styles theme.Styles, width int, hoverID string) string {
+	bar, _ := renderActionBar(styles, explorerNavItems, width, hoverID)
 	return bar
 }
 
@@ -239,4 +239,29 @@ func (e FileExplorer) explorerMenuView(styles theme.Styles, base string, width, 
 		return base
 	}
 	return overlay.Place(base, e.renderExplorerMenu(styles), width, height, menu.x+1, menu.y)
+}
+
+// handleMenuHover moves the menu highlight to the row under the pointer. Rows
+// outside the popup leave the keyboard highlight alone.
+func (e FileExplorer) handleMenuHover(styles theme.Styles, width, height int, event MouseEvent) Screen {
+	menu := e.state.menu
+	if menu == nil {
+		return e
+	}
+	box := e.renderExplorerMenu(styles)
+	rect := overlay.PlaceBounds(box, width, height, menu.x+1, menu.y)
+	if !rect.Contains(event.X, event.Y) {
+		return e
+	}
+	line, ok := mouseMenuLine(box, rect, event)
+	if !ok {
+		return e
+	}
+	for index, item := range explorerMenuItems {
+		if strings.Contains(line, item.label) {
+			menu.cursor = index
+			return e
+		}
+	}
+	return e
 }

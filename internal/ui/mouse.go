@@ -127,6 +127,9 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	if wheel != 0 && event.Action == tea.MouseActionMotion {
 		return m, nil
 	}
+	if event.Action == tea.MouseActionMotion && event.Button == tea.MouseButtonNone && wheel == 0 {
+		return m.handleMotion(event)
+	}
 	press := event.Action == tea.MouseActionPress || wheel != 0
 	if !press {
 		return m, nil
@@ -219,6 +222,58 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	next, cmd := handler.HandleMouse(m.styles, maxInt(1, m.width-2), m.height-contentChrome, mouse)
 	if next != nil {
 		m.screens[m.activeID()] = next
+	}
+	return m, cmd
+}
+
+// handleMotion routes a pointer move without a pressed button. Rows, chips,
+// and tabs only gain a hover tint; the cursor stays where it is.
+func (m Model) handleMotion(event tea.MouseEvent) (tea.Model, tea.Cmd) {
+	if !m.mouseEnabled || m.showHelp {
+		return m, nil
+	}
+	if event.Y == tabRow {
+		hover := -1
+		if index, compact, ok := tabHit(m.catalog, m.width, event.X, m.active); ok && !compact {
+			hover = index
+		}
+		m.hoverTab = hover
+		return m.forwardHover(-1, -1)
+	}
+	m.hoverTab = -1
+	if event.Y < contentTop {
+		return m.forwardHover(-1, -1)
+	}
+	relX, relY, ok := m.contentPoint(event.X, event.Y)
+	if !ok {
+		return m.forwardHover(-1, -1)
+	}
+	return m.forwardHover(relX, relY)
+}
+
+// forwardHover sends one hover cell to the active screen. Repeated cells are
+// dropped so a still pointer never repaints. A negative cell clears the hover.
+func (m Model) forwardHover(x, y int) (tea.Model, tea.Cmd) {
+	id := m.activeID()
+	if m.hoverValid && m.hoverScreen == id && m.hoverCellX == x && m.hoverCellY == y {
+		return m, nil
+	}
+	screen, ok := m.screens[id]
+	if !ok {
+		return m, nil
+	}
+	handler, ok := screen.(screens.MouseHandler)
+	if !ok {
+		return m, nil
+	}
+	m.hoverValid = true
+	m.hoverScreen = id
+	m.hoverCellX = x
+	m.hoverCellY = y
+	next, cmd := handler.HandleMouse(m.styles, maxInt(1, m.width-2), m.height-contentChrome,
+		screens.MouseEvent{X: x, Y: y, Motion: true})
+	if next != nil {
+		m.screens[id] = next
 	}
 	return m, cmd
 }

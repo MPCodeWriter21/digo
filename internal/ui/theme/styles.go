@@ -38,6 +38,8 @@ type Styles struct {
 
 	screenPrefix string
 	screenSuffix string
+	hoverPrefix  string
+	hoverSuffix  string
 }
 
 // NewStyles builds every style used by the UI from one palette.
@@ -46,11 +48,15 @@ func NewStyles(palette Palette) Styles {
 		Background(palette.Background).
 		Foreground(palette.Foreground)
 	prefix, suffix := styleCodes(screen)
+	hover := lipgloss.NewStyle().Background(palette.Selected)
+	hoverPrefix, hoverSuffix := styleCodes(hover)
 	return Styles{
 		Palette:      palette,
 		Screen:       screen,
 		screenPrefix: prefix,
 		screenSuffix: suffix,
+		hoverPrefix:  hoverPrefix,
+		hoverSuffix:  hoverSuffix,
 		Header:       lipgloss.NewStyle().Foreground(palette.Accent).Bold(true),
 		HeaderPath:   lipgloss.NewStyle().Foreground(palette.Muted),
 		TabActive: lipgloss.NewStyle().
@@ -101,6 +107,28 @@ func (s Styles) Paint(line string, width int) string {
 		return line
 	}
 	return s.screenPrefix + line + s.screenSuffix
+}
+
+// Hover tints one already rendered line with the hover background and pads it
+// to width. Inner style resets are followed by the hover background again, so
+// nested colors never break the tint. Callers apply the cursor and selection
+// styles before this one; hover never replaces them.
+func (s Styles) Hover(line string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	line = ansi.Truncate(line, width, "")
+	if s.hoverPrefix != "" {
+		line = strings.ReplaceAll(line, "\x1b[0m", "\x1b[0m"+s.hoverPrefix)
+		line = strings.ReplaceAll(line, "\x1b[m", "\x1b[m"+s.hoverPrefix)
+	}
+	if pad := width - lipgloss.Width(line); pad > 0 {
+		line += strings.Repeat(" ", pad)
+	}
+	if s.hoverPrefix == "" {
+		return line
+	}
+	return s.hoverPrefix + line + s.hoverSuffix
 }
 
 // styleCodes returns the escape codes a style emits before and after its text.

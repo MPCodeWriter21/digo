@@ -70,6 +70,11 @@ type tempState struct {
 	offset   int
 	selected map[string]struct{}
 
+	// hoverRow is the list row under the pointer, or -1. hoverAction names
+	// the action chip under the pointer.
+	hoverRow    int
+	hoverAction string
+
 	dialog   *deleteDialog
 	deleting bool
 
@@ -94,6 +99,7 @@ func NewTemp(options TempOptions) Screen {
 		options:  options,
 		events:   make(chan tea.Msg, 32),
 		selected: make(map[string]struct{}),
+		hoverRow: -1,
 	}}
 }
 
@@ -855,7 +861,7 @@ func (t TempFinder) View(styles theme.Styles, width, height int) string {
 	if state.err != nil {
 		statusStyle = styles.Error
 	}
-	bar, _ := renderActionBar(styles, tempActions, width)
+	bar, _ := renderActionBar(styles, tempActions, width, state.hoverAction)
 	lines = append(lines, statusStyle.Render(truncatePlain(state.statusText(width), width)), bar)
 
 	if len(state.rows) == 0 {
@@ -948,12 +954,13 @@ func (t TempFinder) renderRows(styles theme.Styles, width, listHeight int) []str
 
 	lines := make([]string, 0, listHeight)
 	for index := state.offset; index < end; index++ {
-		lines = append(lines, state.renderRow(styles, width, state.rows[index], index == state.cursor))
+		hover := index == state.hoverRow && index != state.cursor
+		lines = append(lines, state.renderRow(styles, width, state.rows[index], index == state.cursor, hover))
 	}
 	return lines
 }
 
-func (s *tempState) renderRow(styles theme.Styles, width int, row tempRow, cursor bool) string {
+func (s *tempState) renderRow(styles theme.Styles, width int, row tempRow, cursor, hover bool) string {
 	group := s.result.Groups[row.group]
 
 	selectedEntry := false
@@ -967,6 +974,8 @@ func (s *tempState) renderRow(styles theme.Styles, width int, row tempRow, curso
 	if cursor {
 		background = styles.Palette.Selection
 	} else if selectedEntry {
+		background = styles.Palette.Selected
+	} else if hover {
 		background = styles.Palette.Selected
 	}
 	body := styles.Body

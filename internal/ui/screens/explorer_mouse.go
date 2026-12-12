@@ -12,6 +12,9 @@ import (
 // mouse events here instead of through Update, so the preview refresh that
 // Update performs is repeated after the handler moves the cursor.
 func (e FileExplorer) HandleMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
+	if event.Motion {
+		return e.handleHover(styles, width, height, event), nil
+	}
 	next, command := e.handleMouse(styles, width, height, event)
 	explorer, ok := next.(FileExplorer)
 	if !ok {
@@ -232,4 +235,33 @@ func (e FileExplorer) handlePromptMouse(styles theme.Styles, width, height int, 
 		state.status = "Prompt cancelled."
 	}
 	return e, nil
+}
+
+// handleHover updates the pointer highlight without moving the cursor. The
+// menu keeps its own highlight, and modal dialogs ignore the pointer.
+func (e FileExplorer) handleHover(styles theme.Styles, width, height int, event MouseEvent) Screen {
+	state := e.state
+	if state.menu != nil {
+		return e.handleMenuHover(styles, width, height, event)
+	}
+	if state.deleting || state.info != nil || state.analysisMenu || state.rename != nil ||
+		state.moveBox != nil || state.pasteBox != nil || state.term != nil {
+		return e
+	}
+	if action := actionBarHover(styles, explorerNavItems, width, event.X, event.Y, 3, event); action != "" {
+		state.hoverAction = action
+		state.hoverRow = -1
+		return e
+	}
+	state.hoverAction = ""
+	visible := height - 5
+	if visible < 1 {
+		visible = 1
+	}
+	if state.search.active {
+		state.hoverRow = hoverListIndex(event.Y, 4, state.search.offset, len(state.search.results), visible)
+		return e
+	}
+	state.hoverRow = hoverListIndex(event.Y, 4, state.offset, len(state.entries), visible)
+	return e
 }
