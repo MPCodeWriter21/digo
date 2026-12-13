@@ -75,16 +75,14 @@ start_screen = "explorer"
 
 [analysis]
 overview_top = 10
+max_depth = 0
+workers = 0
 
 [ui]
 show_hidden = false
 nerd_fonts = true
 mouse = true
 theme_dir = "~/palettes"
-
-[analysis]
-max_depth = 0
-workers = 0
 
 [duplicates]
 strategy = "size-samples"
@@ -176,10 +174,15 @@ analysis = ["w"]
   [OVERVIEW.md](OVERVIEW.md).
 - `[keys]` entries replace the whole key list for one action; omitted actions
   keep their defaults. Invalid names, duplicate keys, conflicts inside a
-  screen, and keys reserved by the global router stop startup with an error.
-  `ctrl+c` always quits. The Settings screen shows the keymap as read-only with
-  the config path, and `?` shows the effective bindings. The `edit_file` action
-  (default `E`) opens that file in `$VISUAL`/`$EDITOR`.
+  screen, digits `1`-`9`, and keys reserved by the global router stop startup
+  with an error. `ctrl+c` may only be bound to `keys.global.quit`; it always
+  quits outside a focused terminal. The Settings screen shows the keymap as
+  read-only with the config path, and `?` shows the effective bindings. The
+  `edit_file` action (default `E`) opens that file in `$VISUAL`/`$EDITOR`. See
+  [KEYBINDINGS.md](KEYBINDINGS.md) for the full action and default-key tables.
+- Custom palettes are read from `ui.theme_dir` or the user config `themes/`
+  directory at startup. Palette files are validated for unknown fields, invalid
+  colors, and duplicate names; see [THEMES.md](THEMES.md).
 - The Duplicates screen saves `duplicates.min_size` immediately when you press
   `m` and apply a value. The same write targets the config file the app loaded
   (`WritePath`), creating it when it does not exist. Its rule editor (`R`)

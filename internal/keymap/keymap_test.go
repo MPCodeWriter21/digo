@@ -1,6 +1,8 @@
 package keymap
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -90,6 +92,9 @@ func TestBuildRejectsBadConfiguration(t *testing.T) {
 		{"conflict", map[string]map[string][]string{"explorer": {"move_down": {"k"}}}, "conflicts with keys.explorer."},
 		{"global reserved", map[string]map[string][]string{"explorer": {"move_down": {"q"}}}, "reserved by keys.global.quit"},
 		{"digit reserved", map[string]map[string][]string{"explorer": {"move_down": {"1"}}}, "reserved for jumping"},
+		{"global digit reserved", map[string]map[string][]string{"global": {"quit": {"1"}}}, "reserved for jumping"},
+		{"ctrl+c is quit", map[string]map[string][]string{"explorer": {"delete": {"ctrl+c"}}}, "always quits"},
+		{"ctrl+c in global help", map[string]map[string][]string{"global": {"help": {"ctrl+c"}}}, "always quits"},
 	}
 	for _, test := range cases {
 		_, err := Build(test.keys)
@@ -144,4 +149,25 @@ func TestBindingsFollowOverrides(t *testing.T) {
 		}
 	}
 	t.Fatal("info binding missing")
+}
+
+func TestDocsListEveryAction(t *testing.T) {
+	path := filepath.Join("..", "..", "docs", "KEYBINDINGS.md")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read docs: %v", err)
+	}
+	doc := string(data)
+	counts := make(map[string]int)
+	for _, screen := range screens {
+		for _, binding := range screen.Bindings {
+			counts[binding.Action]++
+		}
+	}
+	for action, want := range counts {
+		row := "| `" + action + "` |"
+		if got := strings.Count(doc, row); got < want {
+			t.Errorf("%s lists %d rows for %s, want at least %d", path, got, action, want)
+		}
+	}
 }

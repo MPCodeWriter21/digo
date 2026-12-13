@@ -148,7 +148,7 @@ JSON payload.
 | Key | Action |
 | --- | --- |
 | `tab` / `shift+tab` | next / previous screen |
-| `1`–`6` | jump to a screen |
+| `1`–`7` | jump to a screen |
 | `?` / `esc` | open / close the floating help popup |
 | `q` / `ctrl+c` | quit |
 

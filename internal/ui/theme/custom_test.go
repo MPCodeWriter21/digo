@@ -3,6 +3,7 @@ package theme
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -82,5 +83,25 @@ func TestLoadDirRejectsDuplicateNames(t *testing.T) {
 	}
 	if len(problems) != 1 || !strings.Contains(problems[0].Error(), "also used by") {
 		t.Fatalf("problems = %v", problems)
+	}
+}
+
+func TestDocsListEveryCustomField(t *testing.T) {
+	path := filepath.Join("..", "..", "..", "docs", "THEMES.md")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read docs: %v", err)
+	}
+	doc := string(data)
+	kind := reflect.TypeOf(customTheme{})
+	for index := 0; index < kind.NumField(); index++ {
+		tag := kind.Field(index).Tag.Get("toml")
+		tag, _, _ = strings.Cut(tag, ",")
+		if tag == "" {
+			continue
+		}
+		if !strings.Contains(doc, "`"+tag+"`") {
+			t.Errorf("%s does not document the %q field", path, tag)
+		}
 	}
 }

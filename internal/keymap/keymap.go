@@ -290,16 +290,20 @@ func (m Map) validate() error {
 						screen.Name, binding.Action, DisplayKey(key), screen.Name, previous)
 				}
 				owners[key] = binding.Action
+				if isDigit(key) {
+					return fmt.Errorf("keys.%s.%s: key %q is reserved for jumping between tabs",
+						screen.Name, binding.Action, key)
+				}
+				if key == "ctrl+c" && (screen.Name != "global" || binding.Action != "quit") {
+					return fmt.Errorf("keys.%s.%s: key %q always quits; bind it only to keys.global.quit",
+						screen.Name, binding.Action, key)
+				}
 				if screen.Name == "global" {
 					continue
 				}
 				if action, reserved := globalOwners[key]; reserved {
 					return fmt.Errorf("keys.%s.%s: key %q is reserved by keys.global.%s",
 						screen.Name, binding.Action, DisplayKey(key), action)
-				}
-				if isDigit(key) {
-					return fmt.Errorf("keys.%s.%s: key %q is reserved for jumping between tabs",
-						screen.Name, binding.Action, key)
 				}
 			}
 		}

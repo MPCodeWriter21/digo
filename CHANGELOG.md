@@ -157,6 +157,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `docs/THEMES.md` now documents every palette field, what each color paints,
+  the custom directory resolution, validation, replacement and load timing, and
+  the limits of the theming surface. `docs/KEYBINDINGS.md` now lists every
+  configurable action with its default keys, the accepted key-name grammar,
+  validation rules, reload behavior, and the keys and gestures that are fixed.
+  Tests check that every action and every palette field stays documented.
+- The keymap now rejects digits `1`-`9` in `[keys.global]` and rejects `ctrl+c`
+  for any action except `keys.global.quit`, matching the documented
+  reservations.
 - The CLI now has golden JSON fixtures for every payload type, including
   listings, search, info, themes, mutations, batch plans and journals, config,
   trash, system, and version. Table rendering is tested at narrow and wide

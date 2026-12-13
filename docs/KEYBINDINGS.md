@@ -56,47 +56,293 @@ from the current terminal size on every event.
 ## Custom keybindings
 
 Bindings live in the `[keys]` tables of the TOML config. Each entry replaces the
-whole key list for one action; actions you omit keep their defaults.
+whole key list for one action; actions you omit keep their defaults. There is no
+in-app rebinding editor: edit the config file, or open it with `E` on Settings.
 
 ```toml
 [keys.global]
 quit = ["ctrl+q"]
 
 [keys.explorer]
-move_down = ["x"]
+move_down = ["j", "down"]
 analysis = ["w"]
+
+# TOML needs the backslash escaped in a basic string.
+# A literal string avoids the escape: terminal_focus = ['ctrl+\']
+terminal_focus = ["ctrl+\\"]
 ```
 
-Rules:
+The settings screen shows the keymap read-only, reports how many actions are
+overridden, and names the loaded config file. See
+[CONFIGURATION.md](CONFIGURATION.md) for config discovery, saving, and the
+external editor.
 
-- Key names use the Bubble Tea form: `j`, `J`, `enter`, `esc`, `space`, `tab`,
-  `shift+tab`, `up`, `delete`, `f2`, `ctrl+q`, `alt+enter`.
-- A list can hold several keys for one action: `move_down = ["j", "down"]`.
-- Invalid names, empty lists, duplicate keys, conflicts inside one screen, and
-  keys reserved by the global router are rejected at startup with a clear
-  error. A screen cannot use `1`-`9` (tab jumps) or a key already bound in
-  `[keys.global]`.
-- The same key may appear in different screens.
-- `ctrl+c` always quits, even when `quit` is rebound.
-- Omitted actions keep the built-in keys; `?` shows the effective bindings for
-  the active tab. The Settings screen shows the keymap read-only with the path
-  of the loaded config file.
+### When changes apply
 
-Action names by screen:
+- The keymap is built at startup. An invalid keymap stops startup with
+  `invalid keymap: ...` before the TUI opens.
+- `E` on Settings opens the config file in `$VISUAL`/`$EDITOR`. A successful
+  exit reloads the file and applies the keymap and theme live. If the file is
+  invalid, the running keymap stays in place and the parse error is shown.
+- Editing the file outside Digo takes effect on the next start. The config file
+  is not watched.
+- `?` shows the effective bindings for the active tab, so the help always
+  reflects overrides. Removed defaults disappear from the list.
+- Delete an entry, or set it back to its default keys, to restore the default.
+  Deleting every `[keys]` table restores the whole keymap.
 
-| Screen | Actions |
-| --- | --- |
-| `global` | `next_screen`, `previous_screen`, `help`, `quit` |
-| `explorer` | `move_down`, `move_up`, `first`, `last`, `open`, `enter_dir`, `parent`, `select`, `select_all`, `invert`, `clear`, `filter`, `find_name`, `find_content`, `jump`, `sizes`, `copy_path`, `copy_selected`, `reveal`, `analysis`, `overview`, `delete`, `rename`, `move`, `undo`, `rename_file`, `new_folder`, `new_file`, `edit`, `info`, `preview`, `preview_focus`, `copy_files`, `cut_files`, `paste`, `history_back`, `history_forward`, `home`, `hidden`, `sort`, `reverse`, `refresh`, `extend_up`, `extend_down`, `extend_home`, `extend_end`, `terminal`, `terminal_focus`, `terminal_switch`, `terminal_minimize`, `terminal_close`, `terminal_split` |
-| `overview` | `scan`, `cancel`, `refresh`, `activate`, `reveal_in_explorer`, `move_down`, `move_up`, `first`, `last` |
-| `duplicates` | `scan`, `cancel`, `min_size`, `rules`, `scope`, `select_one_copy`, `select_all_but_newest`, `move_down`, `move_up`, `first`, `last`, `select`, `select_all`, `clear`, `copy_path`, `copy_selected`, `reveal`, `reveal_in_explorer`, `info`, `next_group`, `previous_group`, `delete`, `rename`, `move`, `undo` |
-| `temp` | `scan`, `cancel`, `move_down`, `move_up`, `first`, `last`, `select`, `select_all`, `clear`, `copy_path`, `copy_selected`, `reveal`, `reveal_in_explorer`, `info`, `next_group`, `previous_group`, `delete`, `rename`, `move`, `undo` |
-| `stats` | `scan`, `cancel`, `toggle_tree`, `sort_by`, `move_down`, `move_up`, `first`, `last` |
-| `settings` | `move_down`, `move_up`, `first`, `last`, `previous_group`, `next_group`, `filter`, `activate`, `toggle`, `decrease`, `increase`, `save`, `defaults`, `revert`, `edit_file` |
-| `system` | `refresh`, `move_down`, `move_up`, `first`, `last`, `page_down`, `page_up` |
+### Key names
 
-Modal editing keys (typing a name, a path, or a filter) are fixed and are not
-configurable.
+- Named keys are lowercase: `enter`, `esc`, `tab`, `shift+tab`, `backspace`,
+  `delete`, `insert`, `home`, `end`, `pgup`, `pgdown`, `up`, `down`, `left`,
+  `right`, and `f1` through `f20`.
+- `space` is accepted as an alias for the space bar. Digo stores it as `" "`.
+- Any other single character is a key: letters, digits, punctuation, and
+  symbols. Letters are case-sensitive: `j` and `J` are different keys.
+- Modifiers are `ctrl+`, `alt+`, and `shift+`, added to a named key or to one
+  character, for example `ctrl+q`, `alt+enter`, `shift+up`, `ctrl+\`, or
+  ``alt+` ``. The prefix is lowercase; `Ctrl+Q` is invalid.
+- A shifted letter arrives as its uppercase character. Write `J`, not
+  `shift+j`, for a capital letter. `shift+` does work for named keys such as
+  `shift+tab`, `shift+up`, `shift+home`, and `shift+end`.
+- Only one modifier prefix is allowed per key. Combinations such as
+  `ctrl+alt+k` are rejected.
+- In a TOML basic string, escape a backslash: `"ctrl+\\"`. A literal string
+  keeps it as written: `'ctrl+\'`. A backtick needs no escape: ``"alt+`"``.
+- For terminal actions, Digo treats `ctrl+@` the same as ``ctrl+` `` because
+  some terminals report that key code for the Ctrl+backtick chord.
+
+### Rules and validation
+
+- A key list replaces the action's built-in keys completely. A key you drop
+  stops working for that action; it does not fall back to the default. Other
+  screens keep their own lists.
+- An empty list is an error. Use one key minimum: `move_down = ["x"]`.
+- The same key can appear once in a list. Listing it twice is an error.
+- Two actions in one screen cannot share a key. The check includes the defaults
+  of actions you did not override, so `move_down = ["k"]` conflicts with
+  `move_up` even though `move_up` is omitted.
+- A tab cannot use a key bound in `[keys.global]`. This applies to the effective
+  global list, including its defaults.
+- Digits `1` through `9` are reserved for jumping between tabs in every screen,
+  including `global`. They cannot be rebound.
+- `ctrl+c` always quits outside a focused terminal. It may only be bound to
+  `keys.global.quit`; binding it to another action is rejected.
+- Errors name the table and action, for example
+  `keys.explorer.move_down: key "k" conflicts with keys.explorer.move_up`.
+
+### Actions and default keys
+
+The tables below list every configurable action with its built-in keys. These
+are the keys you replace when you add a `[keys.<screen>]` entry.
+
+#### `global`
+
+| Action | Default keys | Meaning |
+| --- | --- | --- |
+| `next_screen` | `tab` | next screen |
+| `previous_screen` | `shift+tab` | previous screen |
+| `help` | `?` | open or close help |
+| `quit` | `q`, `ctrl+c` | quit |
+
+#### `explorer`
+
+| Action | Default keys | Meaning |
+| --- | --- | --- |
+| `move_down` | `j`, `down` | move down |
+| `move_up` | `k`, `up` | move up |
+| `first` | `g`, `home` | first entry |
+| `last` | `G`, `end` | last entry |
+| `open` | `enter` | open entry |
+| `enter_dir` | `l`, `right` | enter directory |
+| `parent` | `h`, `left`, `backspace` | go to parent |
+| `select` | `space` | select entry |
+| `select_all` | `A` | select all |
+| `invert` | `I` | invert selection |
+| `clear` | `esc` | clear selection |
+| `filter` | `/` | filter by name |
+| `find_name` | `f` | find names |
+| `find_content` | `c` | find contents |
+| `jump` | `J` | jump to path |
+| `sizes` | `z` | directory sizes |
+| `copy_path` | `y` | copy path |
+| `copy_selected` | `Y` | copy selected paths |
+| `reveal` | `o` | reveal |
+| `analysis` | `a` | analyze |
+| `overview` | `O` | full overview |
+| `delete` | `d`, `delete` | delete selected |
+| `rename` | `n` | batch rename |
+| `move` | `v` | batch move |
+| `undo` | `u` | undo batch |
+| `rename_file` | `R`, `f2` | rename file |
+| `new_folder` | `N` | new folder |
+| `new_file` | `F` | new file |
+| `edit` | `e` | edit in `$EDITOR` |
+| `info` | `i` | file info |
+| `preview` | `p` | toggle the file preview |
+| `preview_focus` | `ctrl+p` | focus or leave the file preview |
+| `terminal` | `t` | open a shell here |
+| `terminal_focus` | `ctrl+\` | focus or detach the terminal |
+| `terminal_switch` | `T` | list terminal sessions |
+| `terminal_minimize` | ``alt+` `` | minimize or restore the terminal |
+| `terminal_close` | `D` | close the terminal |
+| `terminal_split` | `\|` | cycle terminal docking |
+| `copy_files` | `C` | copy files |
+| `cut_files` | `X` | cut files |
+| `paste` | `P` | paste files |
+| `history_back` | `[` | back in history |
+| `history_forward` | `]` | forward in history |
+| `home` | `~` | home directory |
+| `hidden` | `.`, `H` | toggle hidden |
+| `sort` | `s` | cycle sort |
+| `reverse` | `S` | reverse sort |
+| `refresh` | `r` | reload |
+| `extend_up` | `shift+up` | extend up |
+| `extend_down` | `shift+down` | extend down |
+| `extend_home` | `shift+home` | extend to first |
+| `extend_end` | `shift+end` | extend to last |
+
+#### `overview`
+
+| Action | Default keys | Meaning |
+| --- | --- | --- |
+| `scan` | `s` | run full analysis |
+| `cancel` | `c` | cancel scan |
+| `refresh` | `r` | rerun the analysis |
+| `activate` | `enter` | open section or file info |
+| `reveal_in_explorer` | `ctrl+o` | show in the Explorer |
+| `move_down` | `j`, `down` | move down |
+| `move_up` | `k`, `up` | move up |
+| `first` | `g`, `home` | first row |
+| `last` | `G`, `end` | last row |
+
+#### `duplicates`
+
+| Action | Default keys | Meaning |
+| --- | --- | --- |
+| `scan` | `enter`, `s` | start scan |
+| `cancel` | `c` | cancel scan |
+| `min_size` | `m`, `min` | minimum size |
+| `rules` | `R` | edit duplicate rules |
+| `scope` | `T` | files / directories / both |
+| `select_one_copy` | `D` | select one copy per group |
+| `select_all_but_newest` | `N` | select all but newest |
+| `move_down` | `j`, `down` | move down |
+| `move_up` | `k`, `up` | move up |
+| `first` | `g`, `home` | first row |
+| `last` | `G`, `end` | last row |
+| `select` | `space` | select item |
+| `select_all` | `A` | select all |
+| `clear` | `esc` | clear selection |
+| `copy_path` | `y` | copy path |
+| `copy_selected` | `Y` | copy selected paths |
+| `reveal` | `o` | reveal |
+| `reveal_in_explorer` | `ctrl+o` | show in the Explorer |
+| `info` | `i` | file info |
+| `next_group` | `J` | next group |
+| `previous_group` | `K` | previous group |
+| `delete` | `d`, `delete` | delete selected |
+| `rename` | `n` | batch rename |
+| `move` | `v` | batch move |
+| `undo` | `u` | undo last batch |
+
+#### `temp`
+
+| Action | Default keys | Meaning |
+| --- | --- | --- |
+| `scan` | `enter`, `s` | start scan |
+| `cancel` | `c` | cancel scan |
+| `move_down` | `j`, `down` | move down |
+| `move_up` | `k`, `up` | move up |
+| `first` | `g`, `home` | first row |
+| `last` | `G`, `end` | last row |
+| `select` | `space` | select item |
+| `select_all` | `A` | select all |
+| `clear` | `esc` | clear selection |
+| `copy_path` | `y` | copy path |
+| `copy_selected` | `Y` | copy selected paths |
+| `reveal` | `o` | reveal |
+| `reveal_in_explorer` | `ctrl+o` | show in the Explorer |
+| `info` | `i` | file info |
+| `next_group` | `J` | next group |
+| `previous_group` | `K` | previous group |
+| `delete` | `d`, `delete` | delete selected |
+| `rename` | `n` | batch rename |
+| `move` | `v` | batch move |
+| `undo` | `u` | undo last batch |
+
+#### `stats`
+
+| Action | Default keys | Meaning |
+| --- | --- | --- |
+| `scan` | `enter`, `s` | start scan |
+| `cancel` | `c` | cancel scan |
+| `toggle_tree` | `t` | toggle tree scan |
+| `sort_by` | `b` | sort by count or size |
+| `move_down` | `j`, `down` | move down |
+| `move_up` | `k`, `up` | move up |
+| `first` | `g`, `home` | first row |
+| `last` | `G`, `end` | last row |
+
+#### `settings`
+
+| Action | Default keys | Meaning |
+| --- | --- | --- |
+| `move_down` | `j`, `down` | move down |
+| `move_up` | `k`, `up` | move up |
+| `first` | `g`, `home` | first field |
+| `last` | `G`, `end` | last field |
+| `previous_group` | `[` | previous section |
+| `next_group` | `]` | next section |
+| `filter` | `/` | filter settings |
+| `activate` | `enter` | edit or cycle |
+| `toggle` | `space` | toggle a boolean |
+| `decrease` | `left` | decrease or cycle back |
+| `increase` | `right` | increase or cycle |
+| `save` | `s` | validate and save |
+| `defaults` | `r` | load defaults |
+| `revert` | `esc` | revert changes |
+| `edit_file` | `E` | open the config in `$EDITOR` |
+
+#### `system`
+
+| Action | Default keys | Meaning |
+| --- | --- | --- |
+| `refresh` | `r`, `R` | refresh inventory |
+| `move_down` | `j`, `down` | scroll down |
+| `move_up` | `k`, `up` | scroll up |
+| `first` | `g`, `home` | top |
+| `last` | `G`, `end` | bottom |
+| `page_down` | `pgdown` | page down |
+| `page_up` | `pgup` | page up |
+
+### Keys and gestures that are fixed
+
+Some keys belong to the router, a popup, or the focused shell. They are not in
+the keymap and cannot be rebound:
+
+- `1` through `7` jump to the seven tabs. `8` and `9` are held for later tabs
+  and do nothing today. All digits `1` through `9` are reserved.
+- `ctrl+c` quits, except while a terminal has the keyboard. It works while a
+  text prompt or the help popup is open.
+- Mouse gestures are fixed: tab clicks, wheel scrolling, row clicks, double
+  clicks, action chips, right-click menus, history buttons, and popup button
+  clicks. `ui.mouse = false` turns them all off. See the Mouse section.
+- The help popup scrolls with `j`/`k`, the arrows, `pgup`/`pgdown`, `home`,
+  `end`, and the wheel; `?` and `esc` close it.
+- Text prompts, the paste popup, the rename and move popups, the duplicate rule
+  editor, the theme picker, the delete confirmation, the file-info panel, and
+  the context menu have fixed keys. The tables later in this document list them.
+  Typing, `enter`, and `esc` always do their popup action even if the same key is
+  bound elsewhere.
+- While a terminal has the keyboard, every key goes to the shell. Only the
+  configured `ctrl+` and `alt+` chords for the terminal actions are intercepted,
+  plus the first key of `terminal_focus`, which always detaches. Keep that first
+  key a chord, or the shell cannot receive it. A plain key assigned to
+  `terminal_switch` or `terminal_close` works only after you detach from the
+  shell. `terminal_minimize` works while focused when it is a chord.
+
+
 
 ## Explorer
 
