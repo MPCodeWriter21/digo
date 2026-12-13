@@ -43,7 +43,9 @@
         "kind": "file",
         "group": 0
       }
-    ]
+    ],
+    "applied": false,
+    "removed": 0
   },
   "errors": []
 }

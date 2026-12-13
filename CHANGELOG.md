@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The mutation commands: `mkdir`, `touch`, `rename`, `copy`, `move`, and
+  `delete`. Every command supports `--dry-run`. Transfers refuse existing
+  destinations unless `--force` is set. `delete` moves paths to the OS trash by
+  default; a non-TTY run needs `--yes`, and permanent deletion needs
+  `--permanent` and `--yes`. The filesystem root and empty sets are refused.
+  `dupes --keep ... --apply` removes the selected copies through the same gate.
+  `--from` and `--null` now feed the mutation path lists. See
+  [docs/CLI.md](docs/CLI.md).
 - The read-only inspection commands: `ls`, `tree`, `search`, `info`, `system`,
   and `themes list|show`. They reuse the Explorer, search, info probe, system
   inventory, and theme registry, so hidden handling, filters, ordering, and

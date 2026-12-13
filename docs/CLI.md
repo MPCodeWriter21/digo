@@ -26,6 +26,8 @@ of the surface is listed in [Planned commands](#planned-commands).
 | `overview`, `stats`, `dupes`, `temp`, `special`, `size` | Available |
 | `ls`, `tree`, `search`, `info`, `system` | Available |
 | `themes list`, `themes show` | Available |
+| `mkdir`, `touch`, `rename`, `copy`, `move`, `delete` | Available |
+| `dupes --keep ... --apply` | Available |
 | `completion bash\|zsh\|fish\|powershell` | Available, gated by `-c` |
 
 ## Shared flags
@@ -200,13 +202,40 @@ hidden handling, filters, and ordering match the TUI. The global `--include`,
 reads metadata without following symlinks and reports a broken link as such.
 Unreadable paths become non-fatal issues in `errors` and exit `3`.
 
+## Mutation commands
+
+Every mutation accepts `--dry-run`, which prints the plan and changes nothing.
+Paths come from arguments or from `--from FILE|-` / `--null`.
+
+| Command | Behavior |
+| --- | --- |
+| `mkdir PATH...` | Create directories. `--parents` (`-p`) creates missing parents. |
+| `touch PATH...` | Create empty files or update modification times. |
+| `rename SOURCE NAME` | Rename within the source directory, or move to a full path. |
+| `copy SOURCE... DESTINATION` | Copy files or trees. Several sources need a directory destination. |
+| `move SOURCE... DESTINATION` | Move files or trees with the same rule. |
+| `delete PATH...` | Move paths to the OS trash, or delete permanently. |
+
+`copy`, `move`, and `rename` refuse an existing destination. `--force` (`-f`)
+replaces it. The source and destination must differ.
+
+`dupes --keep POLICY --apply` removes the copies selected by the keep policy
+through the same delete gate. Without `--apply` it only reports `data.selected`.
+`--dry-run` with `--apply` still changes nothing.
+
+Deletion is guarded:
+
+- The filesystem root and an empty path set are refused.
+- Trash is the default. A non-TTY run needs `--yes`.
+- Permanent deletion needs both `--permanent` and `--yes`.
+- A partial failure exits `3`; a fully failed mutation exits `1`.
+
 ## Planned commands
 
 These commands are tracked as separate phases and will appear here as they
 land:
 
 ```
-mkdir touch rename copy move delete
 batch rename move undo list prune
 config show path validate get set edit
 trash list restore empty
@@ -239,5 +268,11 @@ digo -c search TODO . --content --limit 20
 digo -c info go.mod --sha256
 digo -c system --section host,cpu,memory
 digo -c themes list --json
+digo -c mkdir -p build/logs
+digo -c copy build/app build/app.bak
+digo -c move app.exe dist/ --dry-run
+digo -c delete tmp/cache --yes
+digo -c delete secret.txt --permanent --yes
+digo -c dupes . --keep oldest --apply --dry-run
 digo -c completion bash > digo-completion.bash
 ```

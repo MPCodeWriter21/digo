@@ -15,6 +15,7 @@ import (
 	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
 	"github.com/MPCodeWriter21/digo-tui/internal/info"
 	"github.com/MPCodeWriter21/digo-tui/internal/special"
+	"github.com/MPCodeWriter21/digo-tui/internal/trash"
 )
 
 func (a *App) newAnalysisCommands() []*cobra.Command {
@@ -519,18 +520,31 @@ type dupesData struct {
 	Wasted          int64                `json:"wasted"`
 	Keep            string               `json:"keep,omitempty"`
 	Selected        []selectedEntry      `json:"selected"`
+	Applied         bool                 `json:"applied"`
+	DeleteMode      string               `json:"delete_mode,omitempty"`
+	Removed         int                  `json:"removed"`
 }
 
 func (a *App) newDupesCommand() *cobra.Command {
 	var (
-		dup  duplicateFlags
-		keep string
+		dup       duplicateFlags
+		keep      string
+		apply     bool
+		dryRun    bool
+		permanent bool
+		yes       bool
 	)
 	command := &cobra.Command{
 		Use:   "dupes [path]",
 		Short: "Find duplicate files, directory trees, or both",
 		Args:  maxArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if apply && !changed(cmd, "keep") {
+				return usagef("dupes --apply needs --keep to choose which copies stay")
+			}
+			if err := a.confirmDeletion("dupes --apply", permanent, yes, dryRun || !apply); err != nil {
+				return err
+			}
 			path, err := a.pathArgument("dupes", args)
 			if err != nil {
 				return err
@@ -568,12 +582,45 @@ func (a *App) newDupesCommand() *cobra.Command {
 				return runtimef("%v", err)
 			}
 			data := duplicateData(result, label, rules, policy)
+			issues := issuesFromPathErrors(result.Errors)
+
+			if apply && len(data.Selected) > 0 {
+				mode := trash.ModeTrash
+				if permanent {
+					mode = trash.ModePermanent
+				}
+				data.DeleteMode = mode.String()
+				if dryRun {
+					a.printer.Notice("dry run: %d copies would be removed", len(data.Selected))
+				} else {
+					paths := make([]string, 0, len(data.Selected))
+					for _, item := range data.Selected {
+						paths = append(paths, item.Path)
+					}
+					deleteResult, deleteErr := trash.Delete(cmd.Context(), paths, mode)
+					if deleteErr != nil {
+						return runtimef("%v", deleteErr)
+					}
+					data.Applied = true
+					data.Removed = len(deleteResult.Succeeded)
+					for _, failure := range deleteResult.Failed {
+						issues = append(issues, schema.Issue{
+							Op: "delete", Path: failure.Path, Message: failure.Err.Error(),
+						})
+					}
+				}
+			}
+
 			a.printDupes(data)
-			return a.finish("dupes", rt.Root, data, result.Errors)
+			return a.finishIssues("dupes", rt.Root, data, issues)
 		},
 	}
 	dup.bind(command.Flags())
 	command.Flags().StringVar(&keep, "keep", "", "select which copies to keep: newest, oldest, first, last, shortest, longest, shortest-name, longest-name")
+	command.Flags().BoolVar(&apply, "apply", false, "remove the copies selected by --keep")
+	command.Flags().BoolVar(&dryRun, "dry-run", false, "with --apply, print the plan without removing anything")
+	command.Flags().BoolVar(&permanent, "permanent", false, "delete permanently instead of moving to the trash")
+	command.Flags().BoolVarP(&yes, "yes", "y", false, "confirm deletion without a terminal")
 	return command
 }
 
@@ -695,7 +742,11 @@ func (a *App) printDupes(data dupesData) {
 		for _, item := range data.Selected {
 			selectedBytes += item.Size
 		}
-		a.printer.Summary("Keep %s would remove %d copies (%s)", data.Keep, len(data.Selected), info.FormatSize(selectedBytes))
+		if data.Applied {
+			a.printer.Summary("Removed %d of %d selected copies via %s", data.Removed, len(data.Selected), data.DeleteMode)
+		} else {
+			a.printer.Summary("Keep %s would remove %d copies (%s)", data.Keep, len(data.Selected), info.FormatSize(selectedBytes))
+		}
 	}
 }
 

@@ -89,6 +89,7 @@ func NewProgram(in io.Reader, out, errOut io.Writer) *Program {
 	root.AddCommand(app.newAnalysisCommands()...)
 	root.AddCommand(app.newListingCommands()...)
 	root.AddCommand(app.newMetadataCommands()...)
+	root.AddCommand(app.newMutationCommands()...)
 	return &Program{app: app}
 }
 

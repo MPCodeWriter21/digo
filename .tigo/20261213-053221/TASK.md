@@ -1,6 +1,6 @@
 # CLI mutation commands with plan-first safety
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 70
 - TAGS: cli, phase3
 
