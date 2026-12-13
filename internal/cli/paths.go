@@ -128,7 +128,7 @@ func collectPaths(value any, paths *[]string) {
 			collectPaths(item, paths)
 		}
 	case map[string]any:
-		for _, key := range []string{"paths", "selected", "data"} {
+		for _, key := range []string{"paths", "selected", "data", "root"} {
 			if nested, ok := typed[key]; ok {
 				before := len(*paths)
 				collectPaths(nested, paths)

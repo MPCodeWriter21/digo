@@ -9,6 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/MPCodeWriter21/digo-tui/internal/explorer"
+	"github.com/MPCodeWriter21/digo-tui/internal/filters"
 )
 
 // Mode selects what a search examines.
@@ -36,6 +39,11 @@ type Options struct {
 	Mode         Mode
 	MaxResults   int
 	MaxFileBytes int64
+	MaxDepth     int
+	// ShowHidden includes dot entries and Windows hidden entries.
+	ShowHidden bool
+	// Filters prune directories and skip files before matching.
+	Filters filters.Set
 }
 
 // Match is one search hit. Content hits carry the first matching line.
@@ -101,12 +109,38 @@ func Run(ctx context.Context, options Options) ([]Match, error) {
 		}
 
 		name := entry.Name()
-		if entry.IsDir() {
-			if shouldSkipDir(name) {
+		relative, relErr := filepath.Rel(root, path)
+		if relErr != nil {
+			relative = name
+		}
+		depth := relDepth(relative)
+		if options.MaxDepth > 0 && depth > options.MaxDepth {
+			if entry.IsDir() {
 				return filepath.SkipDir
 			}
-			relative, relErr := filepath.Rel(root, path)
-			if relErr == nil && strings.Contains(strings.ToLower(relative), query) {
+			return nil
+		}
+
+		entryInfo, infoErr := entry.Info()
+		if infoErr != nil {
+			return nil
+		}
+		target := filters.Target{
+			Path:    path,
+			RelPath: relative,
+			Size:    entryInfo.Size(),
+			ModTime: entryInfo.ModTime(),
+			IsDir:   entry.IsDir(),
+		}
+
+		if entry.IsDir() {
+			if !options.ShowHidden && explorer.IsHidden(name, entryInfo) {
+				return filepath.SkipDir
+			}
+			if shouldSkipDir(name) || options.Filters.Prunes(target) {
+				return filepath.SkipDir
+			}
+			if strings.Contains(strings.ToLower(relative), query) {
 				matches = append(matches, Match{Path: path, IsDir: true})
 			}
 			return checkLimit(matches, maxResults)
@@ -114,11 +148,13 @@ func Run(ctx context.Context, options Options) ([]Match, error) {
 		if entry.Type()&fs.ModeSymlink != 0 {
 			return nil
 		}
-
-		relative, relErr := filepath.Rel(root, path)
-		if relErr != nil {
-			relative = name
+		if !options.ShowHidden && explorer.IsHidden(name, entryInfo) {
+			return nil
 		}
+		if !options.Filters.Allows(target) {
+			return nil
+		}
+
 		if strings.Contains(strings.ToLower(relative), query) {
 			matches = append(matches, Match{Path: path})
 			if err := checkLimit(matches, maxResults); err != nil {
@@ -147,10 +183,14 @@ func Run(ctx context.Context, options Options) ([]Match, error) {
 }
 
 func shouldSkipDir(name string) bool {
-	if strings.HasPrefix(name, ".") {
-		return true
-	}
 	return name == "node_modules"
+}
+
+func relDepth(rel string) int {
+	if rel == "" || rel == "." {
+		return 0
+	}
+	return strings.Count(filepath.ToSlash(rel), "/") + 1
 }
 
 func checkLimit(matches []Match, maxResults int) error {

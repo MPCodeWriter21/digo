@@ -128,7 +128,11 @@ func issuesFromPathErrors(pathErrors []analyzer.PathError) []schema.Issue {
 // finish emits the JSON envelope when requested, prints warnings outside JSON
 // mode, and maps unreadable paths to a partial exit code.
 func (a *App) finish(command, root string, payload any, pathErrors []analyzer.PathError) error {
-	issues := issuesFromPathErrors(pathErrors)
+	return a.finishIssues(command, root, payload, issuesFromPathErrors(pathErrors))
+}
+
+// finishIssues is finish for commands that build issues directly.
+func (a *App) finishIssues(command, root string, payload any, issues []schema.Issue) error {
 	if a.flags.JSON {
 		if err := a.printer.Emit(command, root, payload, issues); err != nil {
 			return err

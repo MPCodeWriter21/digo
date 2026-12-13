@@ -24,6 +24,8 @@ of the surface is listed in [Planned commands](#planned-commands).
 | --- | --- |
 | `version` | Available |
 | `overview`, `stats`, `dupes`, `temp`, `special`, `size` | Available |
+| `ls`, `tree`, `search`, `info`, `system` | Available |
+| `themes list`, `themes show` | Available |
 | `completion bash\|zsh\|fish\|powershell` | Available, gated by `-c` |
 
 ## Shared flags
@@ -180,13 +182,30 @@ in `data.selected`. It does not delete anything.
 
 Ties fall back to the relative path, so the result is deterministic.
 
+## Listing and inspection commands
+
+| Command | Output |
+| --- | --- |
+| `ls [PATH]` | One directory. `--sort name\|size\|modified\|type`, `--reverse`, `--long`, and `--dirs-first`. Hidden entries follow `--hidden`. |
+| `tree [PATH]` | Recursive tree. `--directories` hides files; `--depth` limits recursion. |
+| `search QUERY [PATH]` | Name search; `--content` also searches inside files. `--limit` caps results, `--max-bytes` skips large files. |
+| `info PATH...` | Metadata and a content probe. `--sha256` hashes regular files. `--from` supplies the path list. |
+| `system` | Host, CPU, memory, GPU, disk, network, and health. `--section` repeats or comma separates. |
+| `themes list` | Registered palettes with their source. |
+| `themes show NAME` | One palette's colors. |
+
+`ls`, `tree`, and `search` reuse the Explorer and search code paths, so their
+hidden handling, filters, and ordering match the TUI. The global `--include`,
+`--exclude`, extension, depth, and hidden flags apply to all three. `info`
+reads metadata without following symlinks and reports a broken link as such.
+Unreadable paths become non-fatal issues in `errors` and exit `3`.
+
 ## Planned commands
 
 These commands are tracked as separate phases and will appear here as they
 land:
 
 ```
-ls tree search info system themes
 mkdir touch rename copy move delete
 batch rename move undo list prune
 config show path validate get set edit
@@ -214,5 +233,11 @@ digo -c dupes . --min-size 1MiB --keep oldest
 digo -c dupes . --rule "size-samples@4096,full-hash" --json
 digo -c temp . --pattern "*.tmp"
 digo -c size . --top 10
+digo -c ls . --long --sort size
+digo -c tree . --directories --depth 2
+digo -c search TODO . --content --limit 20
+digo -c info go.mod --sha256
+digo -c system --section host,cpu,memory
+digo -c themes list --json
 digo -c completion bash > digo-completion.bash
 ```

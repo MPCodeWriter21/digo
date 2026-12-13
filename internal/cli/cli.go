@@ -87,6 +87,8 @@ func NewProgram(in io.Reader, out, errOut io.Writer) *Program {
 	})
 	root.AddCommand(app.newVersionCommand())
 	root.AddCommand(app.newAnalysisCommands()...)
+	root.AddCommand(app.newListingCommands()...)
+	root.AddCommand(app.newMetadataCommands()...)
 	return &Program{app: app}
 }
 
@@ -249,6 +251,7 @@ func isUsageError(err error) bool {
 		"invalid argument",
 		"requires at least",
 		"requires exactly",
+		"accepts ",
 		"accepts at most",
 		"accepts between",
 	}

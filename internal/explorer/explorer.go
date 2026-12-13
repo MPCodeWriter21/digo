@@ -23,19 +23,23 @@ const (
 	SortSize SortField = "size"
 	// SortModified orders by modification time.
 	SortModified SortField = "modified"
+	// SortType orders by the short type label.
+	SortType SortField = "type"
 )
 
 // Valid reports whether f is a known sort field.
 func (f SortField) Valid() bool {
 	switch f {
-	case SortName, SortSize, SortModified:
+	case SortName, SortSize, SortModified, SortType:
 		return true
 	default:
 		return false
 	}
 }
 
-// Next returns the next sort field in the name, size, modified cycle.
+// Next returns the next sort field in the name, size, modified cycle. SortType
+// is available to callers that set it directly, but stays out of the cycle the
+// Explorer screen uses.
 func (f SortField) Next() SortField {
 	switch f {
 	case SortSize:
@@ -54,6 +58,8 @@ func (f SortField) Label() string {
 		return "size"
 	case SortModified:
 		return "modified"
+	case SortType:
+		return "type"
 	default:
 		return "name"
 	}
@@ -70,6 +76,12 @@ type Entry struct {
 	Size      int64
 	ModTime   time.Time
 	Mode      fs.FileMode
+}
+
+// IsHidden reports whether an entry should be treated as hidden. It matches
+// ReadDir's behavior, including the Windows hidden attribute.
+func IsHidden(name string, info fs.FileInfo) bool {
+	return isHidden(name, info)
 }
 
 // ReadDir lists dir without the . and .. entries. Hidden dot entries are
@@ -123,6 +135,11 @@ func Sort(entries []Entry, field SortField, descending bool) {
 // SortBy orders entries in place like Sort, but resolves sizes with sizeOf so
 // callers can sort directories by a computed size. A nil sizeOf uses Entry.Size.
 func SortBy(entries []Entry, field SortField, descending bool, sizeOf func(Entry) int64) {
+	SortFull(entries, field, descending, true, sizeOf)
+}
+
+// SortFull orders entries with an explicit directories-first choice.
+func SortFull(entries []Entry, field SortField, descending, dirsFirst bool, sizeOf func(Entry) int64) {
 	if !field.Valid() {
 		field = SortName
 	}
@@ -131,7 +148,7 @@ func SortBy(entries []Entry, field SortField, descending bool, sizeOf func(Entry
 	}
 	sort.SliceStable(entries, func(i, j int) bool {
 		left, right := entries[i], entries[j]
-		if left.IsDir != right.IsDir {
+		if dirsFirst && left.IsDir != right.IsDir {
 			return left.IsDir
 		}
 
@@ -161,6 +178,15 @@ func compare(left, right Entry, field SortField, sizeOf func(Entry) int64) int {
 		case left.ModTime.Before(right.ModTime):
 			return -1
 		case left.ModTime.After(right.ModTime):
+			return 1
+		}
+	case SortType:
+		leftType := strings.ToLower(TypeLabel(left))
+		rightType := strings.ToLower(TypeLabel(right))
+		switch {
+		case leftType < rightType:
+			return -1
+		case leftType > rightType:
 			return 1
 		}
 	default:

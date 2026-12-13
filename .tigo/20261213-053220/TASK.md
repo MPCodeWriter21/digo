@@ -1,6 +1,6 @@
 # CLI listing, search, info, system, and themes commands
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 72
 - TAGS: cli, phase2
 

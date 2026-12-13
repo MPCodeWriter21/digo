@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The read-only inspection commands: `ls`, `tree`, `search`, `info`, `system`,
+  and `themes list|show`. They reuse the Explorer, search, info probe, system
+  inventory, and theme registry, so hidden handling, filters, ordering, and
+  palette data match the TUI. `search` supports name and content modes, a
+  result cap, and a per-file byte limit. `info` reports metadata, a content
+  probe, and an optional SHA-256. See [docs/CLI.md](docs/CLI.md).
 - The read-only analysis commands: `overview`, `stats`, `dupes`, `temp`,
   `special`, and `size`. Human output is an aligned table; `--json` emits the
   `digo.cli/v1` envelope with per-command payloads. `dupes` accepts a strategy,

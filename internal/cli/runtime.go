@@ -125,7 +125,7 @@ func (a *App) ResolveDirectory(cmd *cobra.Command, path string) (Runtime, error)
 		ModifiedAfter:  after,
 		ModifiedBefore: before,
 		FollowSymlinks: a.flags.FollowLinks,
-		Hidden:         a.flags.Hidden,
+		Hidden:         a.flags.Hidden || cfg.UI.ShowHidden,
 	}, nil
 }
 

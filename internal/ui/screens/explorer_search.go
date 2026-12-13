@@ -287,7 +287,7 @@ func (e FileExplorer) startSearch(mode search.Mode) (Screen, tea.Cmd) {
 	ctx, cancel := context.WithCancel(context.Background())
 	state.search.cancel = cancel
 	return e, func() tea.Msg {
-		matches, err := search.Run(ctx, search.Options{Root: root, Query: query, Mode: mode})
+		matches, err := search.Run(ctx, search.Options{Root: root, Query: query, Mode: mode, ShowHidden: state.showHidden})
 		return searchResultEvent{
 			owner:   Explorer,
 			run:     run,
