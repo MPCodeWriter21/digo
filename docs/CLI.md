@@ -28,6 +28,8 @@ of the surface is listed in [Planned commands](#planned-commands).
 | `themes list`, `themes show` | Available |
 | `mkdir`, `touch`, `rename`, `copy`, `move`, `delete` | Available |
 | `dupes --keep ... --apply` | Available |
+| `batch rename`, `batch move` | Available |
+| `batch undo`, `batch list`, `batch prune` | Available |
 | `completion bash\|zsh\|fish\|powershell` | Available, gated by `-c` |
 
 ## Shared flags
@@ -230,13 +232,53 @@ Deletion is guarded:
 - Permanent deletion needs both `--permanent` and `--yes`.
 - A partial failure exits `3`; a fully failed mutation exits `1`.
 
+## Batch commands
+
+`batch rename` and `batch move` print a plan and change nothing unless
+`--apply` is present. `--dry-run` wins over `--apply`. Paths come from arguments
+or from `--from` / `--null`. The default root is the deepest directory that
+contains every selected path; `--root` overrides it.
+
+```bash
+digo -c batch rename *.jpg --regex '^IMG_(\d+)' --replacement 'photo-$1' --apply
+digo -c batch move *.log --rule '*.log=logs/${name}${ext}' --create-dirs --apply
+```
+
+### Rename
+
+| Flag | Meaning |
+| --- | --- |
+| `--regex EXPR`, `--replacement TEXT` | Regular-expression rename with `$1` groups. |
+| `--find TEXT`, `--replace TEXT` | Literal rename. |
+| `--prefix TEXT`, `--suffix TEXT` | Add text before the name or extension. |
+| `--number` | Add a sequence number. |
+| `--number-start N`, `--number-step N`, `--number-padding N` | Number range and zero padding. |
+| `--number-position prefix\|suffix` | Put the number first or last. |
+| `--policy abort\|skip\|auto-suffix` | Collision policy. |
+| `--root PATH` | Root that must contain every selected path. |
+
+### Move
+
+`--rule PATTERN=DESTINATION` repeats in order; the first matching rule wins.
+`--kind glob|regex` selects the matcher. The destination supports `${name}`,
+`${stem}`, `${base}`, `${ext}`, `${rel}`, `${dir}`, `${date}`, `${year}`,
+`${month}`, `${day}`, and regex capture groups as `${1}`. A trailing separator
+keeps the original name. `--create-dirs` creates missing parents.
+`--policy` accepts `abort`, `skip`, `auto-suffix`, or `overwrite`.
+
+### Undo
+
+Every applied run writes a JSON journal under the OS state directory
+(`digo/undo`). The newest 50 are kept. `batch undo` reverses the newest run;
+`--id` picks one. `batch list` shows the journals and `batch prune --keep N`
+deletes older ones. An undone journal is removed.
+
 ## Planned commands
 
 These commands are tracked as separate phases and will appear here as they
 land:
 
 ```
-batch rename move undo list prune
 config show path validate get set edit
 trash list restore empty
 clip open reveal edit shell
@@ -274,5 +316,9 @@ digo -c move app.exe dist/ --dry-run
 digo -c delete tmp/cache --yes
 digo -c delete secret.txt --permanent --yes
 digo -c dupes . --keep oldest --apply --dry-run
+digo -c batch rename *.txt --prefix "draft-" --apply
+digo -c batch move *.log --rule "*.log=logs/${name}${ext}" --create-dirs --apply
+digo -c batch list --json
+digo -c batch undo
 digo -c completion bash > digo-completion.bash
 ```

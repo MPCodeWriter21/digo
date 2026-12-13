@@ -84,3 +84,24 @@ func TestExpandPathAbsoluteUnchanged(t *testing.T) {
 		t.Fatalf("ExpandPath = %q, want %q", got, absolute)
 	}
 }
+
+func TestUserStateDirUsesStateBase(t *testing.T) {
+	stateDir := t.TempDir()
+	t.Setenv("XDG_STATE_HOME", stateDir)
+	t.Setenv("LOCALAPPDATA", stateDir)
+	t.Setenv("HOME", stateDir)
+
+	got, err := UserStateDir("digo")
+	if err != nil {
+		t.Fatalf("UserStateDir: %v", err)
+	}
+	if !filepath.IsAbs(got) {
+		t.Fatalf("UserStateDir = %q, want absolute", got)
+	}
+	if filepath.Base(got) != "digo" {
+		t.Fatalf("UserStateDir = %q, want digo suffix", got)
+	}
+	if !strings.HasPrefix(got, stateDir) {
+		t.Fatalf("UserStateDir = %q, want below %q", got, stateDir)
+	}
+}

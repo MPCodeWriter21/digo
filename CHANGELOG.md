@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The batch commands: `batch rename`, `batch move`, `batch undo`,
+  `batch list`, and `batch prune`. Rename supports regex, literal, prefix,
+  suffix, and numbering transforms. Move applies ordered glob or regex rules
+  with destination templates and an optional parent-directory creation. Both
+  print a plan and stop unless `--apply` is set. Every applied run writes a
+  mode-0600 JSON journal under the new `platform.UserStateDir` path, and the
+  newest 50 are kept. Undo reverses a run from a separate process, and partial
+  apply results are still journaled. See [docs/CLI.md](docs/CLI.md).
 - The mutation commands: `mkdir`, `touch`, `rename`, `copy`, `move`, and
   `delete`. Every command supports `--dry-run`. Transfers refuse existing
   destinations unless `--force` is set. `delete` moves paths to the OS trash by

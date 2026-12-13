@@ -1,6 +1,6 @@
 # CLI batch rename and move with persistent undo
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 68
 - TAGS: cli, phase4
 

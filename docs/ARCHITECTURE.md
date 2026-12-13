@@ -64,7 +64,8 @@ process itself. `Manager.CloseAll` runs on exit and kills every shell.
 | `internal/pty` | Pseudo-terminal backends: unix ptys and Windows ConPTY. |
 | `internal/terminal` | Shell session manager, emulator rendering, scrollback, and cleanup. |
 | `internal/pty/ptyfake` | In-memory pty used by manager and UI tests. |
-| `internal/platform` | OS path helpers (`~` expansion, user config dir). |
+| `internal/platform` | OS path helpers (`~` expansion, user config and state dirs). |
+| `internal/batch` | Bulk rename and move planning, applied plans, and undo journals. |
 | `internal/version` | Build-stamp formatting. |
 
 Every tab implements the same `Screen` interface. `internal/analyzer`,
