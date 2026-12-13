@@ -141,7 +141,7 @@ func TestActionBarHitIsExact(t *testing.T) {
 func TestDuplicateScanChipStartsScan(t *testing.T) {
 	screen := NewDuplicates(DuplicateOptions{Root: t.TempDir()})
 	finder := screen.(DuplicateFinder)
-	_, spans := renderActionBar(testStyles(), duplicateActions, 200, "")
+	_, spans := renderActionBar(testStyles(), duplicateActions(false), 200, "")
 	scan := spans[0]
 	event := MouseEvent{X: scan.Start, Y: 3, Button: MouseButtonLeft}
 	next, cmd := finder.HandleMouse(testStyles(), 80, 24, event)
@@ -159,7 +159,7 @@ func TestDuplicateScanChipStartsScan(t *testing.T) {
 
 func TestTempAndStatsScanChipsStart(t *testing.T) {
 	temp := NewTemp(TempOptions{Root: t.TempDir()}).(TempFinder)
-	_, spans := renderActionBar(testStyles(), tempActions, 200, "")
+	_, spans := renderActionBar(testStyles(), tempActions(false), 200, "")
 	next, cmd := temp.HandleMouse(testStyles(), 80, 24, MouseEvent{X: spans[0].Start, Y: 3, Button: MouseButtonLeft})
 	temp = next.(TempFinder)
 	if !temp.state.running || cmd == nil {
@@ -170,7 +170,7 @@ func TestTempAndStatsScanChipsStart(t *testing.T) {
 	}
 
 	stats := NewStats(StatsOptions{Root: t.TempDir()}).(StatsScreen)
-	_, spans = renderActionBar(testStyles(), statsActions, 200, "")
+	_, spans = renderActionBar(testStyles(), statsActions(false), 200, "")
 	nextStats, cmd := stats.HandleMouse(testStyles(), 80, 24, MouseEvent{X: spans[0].Start, Y: 3, Button: MouseButtonLeft})
 	stats = nextStats.(StatsScreen)
 	if !stats.state.running || cmd == nil {
@@ -393,8 +393,8 @@ func TestExplorerNavUsesEqualWidthNerdIcons(t *testing.T) {
 		t.Fatalf("icon actions = %d, want %d", len(actions), len(explorerNavItems))
 	}
 	width := lipgloss.Width(actions[0].Label)
-	if width != 3 {
-		t.Fatalf("icon chip width = %d, want 3", width)
+	if width != 5 {
+		t.Fatalf("icon chip width = %d, want 5", width)
 	}
 	for _, action := range actions {
 		if got := lipgloss.Width(action.Label); got != width {
@@ -464,5 +464,57 @@ func TestAnalysisMenuMouseHoverAndClick(t *testing.T) {
 	request, ok := command().(AnalysisRequest)
 	if !ok || request.Target != Duplicates {
 		t.Fatalf("clicked target = %#v", request)
+	}
+}
+
+func TestActionChipsUseNerdIcons(t *testing.T) {
+	groups := map[string][]Action{
+		"duplicates": duplicateActions(true),
+		"temp":       tempActions(true),
+		"stats":      statsActions(true),
+		"overview":   overviewActions(true),
+	}
+	want := map[string]int{"duplicates": 5, "temp": 2, "stats": 4, "overview": 2}
+	for name, actions := range groups {
+		if len(actions) != want[name] {
+			t.Fatalf("%s icon chips = %d, want %d", name, len(actions), want[name])
+		}
+		for _, action := range actions {
+			if got := lipgloss.Width(action.Label); got != 5 {
+				t.Fatalf("%s/%s chip width = %d, want 5", name, action.ID, got)
+			}
+			if !strings.HasPrefix(action.Label, "  ") || !strings.HasSuffix(action.Label, "  ") {
+				t.Fatalf("%s/%s chip is not padded by two spaces: %q", name, action.ID, action.Label)
+			}
+			if strings.Contains(action.Label, "[") || strings.Contains(action.Label, "]") {
+				t.Fatalf("%s/%s chip kept brackets: %q", name, action.ID, action.Label)
+			}
+		}
+	}
+}
+
+func TestNerdIconChipsDrawAndClick(t *testing.T) {
+	root := t.TempDir()
+	plain := NewStats(StatsOptions{Root: root, NerdFonts: false, Mouse: true}).View(testStyles(), 100, 24)
+	if !strings.Contains(ansi.Strip(plain), "[scan]") {
+		t.Fatalf("plain stats chips missing:\n%s", ansi.Strip(plain))
+	}
+	iconView := ansi.Strip(NewStats(StatsOptions{Root: root, NerdFonts: true, Mouse: true}).View(testStyles(), 100, 24))
+	if strings.Contains(iconView, "[scan]") {
+		t.Fatalf("icon stats chips kept labels:\n%s", iconView)
+	}
+	if !strings.Contains(iconView, icons.ScanIcon) {
+		t.Fatalf("icon stats chips missing the scan glyph:\n%s", iconView)
+	}
+
+	stats := NewStats(StatsOptions{Root: root, NerdFonts: true}).(StatsScreen)
+	_, spans := renderActionBar(testStyles(), statsActions(true), 200, "")
+	next, cmd := stats.HandleMouse(testStyles(), 80, 24, MouseEvent{X: spans[0].Start, Y: 3, Button: MouseButtonLeft})
+	stats = next.(StatsScreen)
+	if !stats.state.running || cmd == nil {
+		t.Fatal("icon scan chip did not start a scan")
+	}
+	if stats.state.cancel != nil {
+		stats.state.cancel()
 	}
 }

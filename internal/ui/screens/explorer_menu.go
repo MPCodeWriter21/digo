@@ -22,15 +22,15 @@ var explorerNavItems = []Action{
 	{ID: "menu", Label: "[menu]"},
 }
 
-// explorerNavIcons replaces the labels with one-cell nerd font glyphs, so every
-// button keeps the same three-cell width.
+// explorerNavIcons replaces the labels with one-cell nerd font glyphs padded by
+// two spaces, so every button keeps the same five-cell width.
 var explorerNavIcons = []Action{
-	{ID: "back", Label: "[" + icons.BackIcon + "]"},
-	{ID: "forward", Label: "[" + icons.ForwardIcon + "]"},
-	{ID: "up", Label: "[" + icons.UpIcon + "]"},
-	{ID: "reload", Label: "[" + icons.ReloadIcon + "]"},
-	{ID: "analyze", Label: "[" + icons.AnalyzeIcon + "]"},
-	{ID: "menu", Label: "[" + icons.MenuIcon + "]"},
+	{ID: "back", Label: icons.Button(icons.BackIcon)},
+	{ID: "forward", Label: icons.Button(icons.ForwardIcon)},
+	{ID: "up", Label: icons.Button(icons.UpIcon)},
+	{ID: "reload", Label: icons.Button(icons.ReloadIcon)},
+	{ID: "analyze", Label: icons.Button(icons.AnalyzeIcon)},
+	{ID: "menu", Label: icons.Button(icons.MenuIcon)},
 }
 
 // explorerNavActions returns the chips for the current font setting.

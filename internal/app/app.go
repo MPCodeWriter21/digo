@@ -178,6 +178,7 @@ func Run(opts Options) error {
 			MediaRequireSameExtension: !cfg.Duplicates.CrossExtension,
 			UseBuiltinTempPatterns:    cfg.Temp.UseBuiltinPatterns,
 			TempPatterns:              cfg.Temp.Patterns,
+			NerdFonts:                 cfg.UI.NerdFonts,
 			Mouse:                     cfg.UI.Mouse,
 		},
 		Temp: screens.TempOptions{
@@ -191,12 +192,13 @@ func Run(opts Options) error {
 			Mouse:              cfg.UI.Mouse,
 		},
 		Stats: screens.StatsOptions{
-			Root:     startPath,
-			MaxDepth: cfg.Analysis.MaxDepth,
-			Workers:  cfg.Analysis.Workers,
-			Filters:  filterSet,
-			Tree:     true,
-			Mouse:    cfg.UI.Mouse,
+			Root:      startPath,
+			MaxDepth:  cfg.Analysis.MaxDepth,
+			Workers:   cfg.Analysis.Workers,
+			Filters:   filterSet,
+			Tree:      true,
+			NerdFonts: cfg.UI.NerdFonts,
+			Mouse:     cfg.UI.Mouse,
 		},
 		Duplicates: screens.DuplicateOptions{
 			Root:                      startPath,

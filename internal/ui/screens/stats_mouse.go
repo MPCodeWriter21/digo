@@ -19,7 +19,7 @@ func (s StatsScreen) HandleMouse(styles theme.Styles, width, height int, event M
 	if state.menu != nil {
 		return s.handleMenuMouse(styles, width, height, event)
 	}
-	if id, ok := actionBarHit(styles, statsActions, width, event.X, event.Y, 3, event); ok {
+	if id, ok := actionBarHit(styles, statsActions(state.options.NerdFonts), width, event.X, event.Y, 3, event); ok {
 		return s.runAction(id)
 	}
 	if event.Wheel == 0 && event.Button == MouseButtonRight {
@@ -54,7 +54,7 @@ func (s StatsScreen) HandleMouse(styles theme.Styles, width, height int, event M
 // handleHover updates the pointer highlight without moving the cursor.
 func (s StatsScreen) handleHover(styles theme.Styles, width, height int, event MouseEvent) Screen {
 	state := s.state
-	if id := actionBarHover(styles, statsActions, width, event.X, event.Y, 3, event); id != "" {
+	if id := actionBarHover(styles, statsActions(state.options.NerdFonts), width, event.X, event.Y, 3, event); id != "" {
 		state.hoverAction = id
 		state.hoverRow = -1
 		return s

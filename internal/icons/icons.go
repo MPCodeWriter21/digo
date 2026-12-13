@@ -24,6 +24,13 @@ const (
 	ReloadIcon  = "\uf021"
 	AnalyzeIcon = "\uf080"
 	MenuIcon    = "\uf0c9"
+	ScanIcon    = "\uf04b"
+	CancelIcon  = "\uf04d"
+	ScopeIcon   = "\uf0b0"
+	RulesIcon   = "\uf013"
+	MinSizeIcon = "\uf068"
+	TreeIcon    = "\uf1bb"
+	OrderIcon   = "\uf160"
 
 	gitIcon     = "\ue702"
 	pythonIcon  = "\ue73c"
@@ -38,6 +45,10 @@ const (
 	cargoIcon   = "\ue7a8"
 	cacheIcon   = "\uf49b"
 )
+
+// Button pads one toolbar glyph with two spaces on each side. It replaces the
+// bracket labels, and every icon button keeps the same width.
+func Button(glyph string) string { return "  " + glyph + "  " }
 
 var kindIcons = map[special.Kind]string{
 	special.Git:            gitIcon,

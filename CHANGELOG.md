@@ -9,9 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- With nerd fonts enabled, the Explorer navigation row draws one icon per
-  button instead of the `[back]`-style labels. Every icon button keeps the same
-  three-cell width, and the plain labels return when `ui.nerd_fonts` is off.
+- With nerd fonts enabled, every action row draws one icon per button instead
+  of the `[back]`- and `[scan]`-style labels. Icons are padded by two spaces
+  rather than brackets, every icon button keeps the same five-cell width, and
+  the plain labels return when `ui.nerd_fonts` is off.
 - The Analyze directory popup handles the pointer: moving over a target moves
   the highlight, a click runs that target, and a click outside or a right click
   closes the popup.

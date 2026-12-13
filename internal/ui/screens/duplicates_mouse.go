@@ -82,7 +82,7 @@ func (d DuplicateFinder) HandleMouse(styles theme.Styles, width, height int, eve
 		return d, nil
 	}
 
-	if id, ok := actionBarHit(styles, duplicateActions, width, event.X, event.Y, 3, event); ok {
+	if id, ok := actionBarHit(styles, duplicateActions(state.options.NerdFonts), width, event.X, event.Y, 3, event); ok {
 		return d.runAction(id)
 	}
 
@@ -136,7 +136,7 @@ func (d DuplicateFinder) handleHover(styles theme.Styles, width, height int, eve
 		state.rename != nil || state.moveBox != nil || state.info != nil {
 		return d
 	}
-	if id := actionBarHover(styles, duplicateActions, width, event.X, event.Y, 3, event); id != "" {
+	if id := actionBarHover(styles, duplicateActions(state.options.NerdFonts), width, event.X, event.Y, 3, event); id != "" {
 		state.hoverAction = id
 		state.hoverRow = -1
 		return d

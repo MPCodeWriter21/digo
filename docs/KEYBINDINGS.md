@@ -35,11 +35,12 @@ Mouse reporting is on by default; set `ui.mouse = false` to turn it off.
 
 The action chips replace the blank spacer row above each list, so the list
 geometry does not move. The Explorer row reads
-`[back] [forward] [up] [reload] [analyze] [menu]`, or one nerd font glyph per
-button when `ui.nerd_fonts` is on; every icon button is exactly three cells
-wide. Duplicates, Temp files, and Statistics show `[scan] [cancel]` plus their
-own options; Overview shows `[scan] [cancel]`. A chip hit-tests by its exact
-rendered cells, so a click on the gap or on the last character decides
+`[back] [forward] [up] [reload] [analyze] [menu]`; Duplicates, Temp files, and
+Statistics show `[scan] [cancel]` plus their own options; Overview shows
+`[scan] [cancel]`. With `ui.nerd_fonts` on, every action row swaps its text
+labels for one nerd font glyph per button, padded by two spaces instead of
+brackets; every icon button is exactly five cells wide. A chip hit-tests by its
+exact rendered cells, so a click on the gap or on the last character decides
 correctly. Setting `ui.mouse` to false hides the chip row and disables hover
 until the setting is turned back on.
 

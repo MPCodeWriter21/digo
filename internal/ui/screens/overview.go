@@ -11,6 +11,7 @@ import (
 
 	"github.com/MPCodeWriter21/digo-tui/internal/analyzer"
 	"github.com/MPCodeWriter21/digo-tui/internal/filters"
+	"github.com/MPCodeWriter21/digo-tui/internal/icons"
 	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
@@ -35,6 +36,8 @@ type OverviewOptions struct {
 	UseBuiltinTempPatterns bool
 	TempPatterns           []string
 
+	// NerdFonts draws icon action buttons instead of text labels.
+	NerdFonts bool
 	// Mouse draws the clickable action chips and enables their hover.
 	Mouse bool
 	Keys  keymap.Map
@@ -250,10 +253,22 @@ func (s OverviewScreen) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	return s, nil
 }
 
-// overviewActions are the clickable chips above the report.
-var overviewActions = []Action{
+// overviewActionLabels are the clickable chips above the report.
+var overviewActionLabels = []Action{
 	{ID: "scan", Label: "[scan]"},
 	{ID: "cancel", Label: "[cancel]"},
+}
+
+// overviewActions returns the chips for the current font setting. Nerd font
+// glyphs replace the labels and every icon button keeps the same width.
+func overviewActions(nerdFonts bool) []Action {
+	if !nerdFonts {
+		return overviewActionLabels
+	}
+	return []Action{
+		{ID: "scan", Label: icons.Button(icons.ScanIcon)},
+		{ID: "cancel", Label: icons.Button(icons.CancelIcon)},
+	}
 }
 
 // runAction runs one clickable chip.
@@ -559,7 +574,7 @@ func (s OverviewScreen) View(styles theme.Styles, width, height int) string {
 	top = append(top, statusStyle.Render(truncatePlain(state.statusText(), width)))
 	bar := ""
 	if state.options.Mouse {
-		bar, _ = renderActionBar(styles, overviewActions, width, state.hoverAction)
+		bar, _ = renderActionBar(styles, overviewActions(state.options.NerdFonts), width, state.hoverAction)
 	}
 	top = append(top, bar)
 	if state.running {

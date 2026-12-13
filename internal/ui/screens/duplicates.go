@@ -413,13 +413,28 @@ func (d DuplicateFinder) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	return d, nil
 }
 
-// duplicateActions are the clickable chips above the result list.
-var duplicateActions = []Action{
+// duplicateActionLabels are the clickable chips above the result list.
+var duplicateActionLabels = []Action{
 	{ID: "scan", Label: "[scan]"},
 	{ID: "cancel", Label: "[cancel]"},
 	{ID: "scope", Label: "[scope]"},
 	{ID: "rules", Label: "[rules]"},
 	{ID: "min", Label: "[min size]"},
+}
+
+// duplicateActions returns the chips for the current font setting. Nerd font
+// glyphs replace the labels and every icon button keeps the same width.
+func duplicateActions(nerdFonts bool) []Action {
+	if !nerdFonts {
+		return duplicateActionLabels
+	}
+	return []Action{
+		{ID: "scan", Label: icons.Button(icons.ScanIcon)},
+		{ID: "cancel", Label: icons.Button(icons.CancelIcon)},
+		{ID: "scope", Label: icons.Button(icons.ScopeIcon)},
+		{ID: "rules", Label: icons.Button(icons.RulesIcon)},
+		{ID: "min", Label: icons.Button(icons.MinSizeIcon)},
+	}
 }
 
 func (d DuplicateFinder) openMinSizeDialog() (Screen, tea.Cmd) {
@@ -1383,7 +1398,7 @@ func (d DuplicateFinder) View(styles theme.Styles, width, height int) string {
 	}
 	bar := ""
 	if state.options.Mouse {
-		bar, _ = renderActionBar(styles, duplicateActions, width, state.hoverAction)
+		bar, _ = renderActionBar(styles, duplicateActions(state.options.NerdFonts), width, state.hoverAction)
 	}
 	lines = append(lines, statusStyle.Render(truncatePlain(state.statusText(width), width)), bar)
 

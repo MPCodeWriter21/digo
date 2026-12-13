@@ -308,10 +308,22 @@ func (t TempFinder) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	return t, nil
 }
 
-// tempActions are the clickable chips above the temp-item list.
-var tempActions = []Action{
+// tempActionLabels are the clickable chips above the temp-item list.
+var tempActionLabels = []Action{
 	{ID: "scan", Label: "[scan]"},
 	{ID: "cancel", Label: "[cancel]"},
+}
+
+// tempActions returns the chips for the current font setting. Nerd font glyphs
+// replace the labels and every icon button keeps the same width.
+func tempActions(nerdFonts bool) []Action {
+	if !nerdFonts {
+		return tempActionLabels
+	}
+	return []Action{
+		{ID: "scan", Label: icons.Button(icons.ScanIcon)},
+		{ID: "cancel", Label: icons.Button(icons.CancelIcon)},
+	}
 }
 
 // runAction runs one clickable chip.
@@ -869,7 +881,7 @@ func (t TempFinder) View(styles theme.Styles, width, height int) string {
 	}
 	bar := ""
 	if state.options.Mouse {
-		bar, _ = renderActionBar(styles, tempActions, width, state.hoverAction)
+		bar, _ = renderActionBar(styles, tempActions(state.options.NerdFonts), width, state.hoverAction)
 	}
 	lines = append(lines, statusStyle.Render(truncatePlain(state.statusText(width), width)), bar)
 

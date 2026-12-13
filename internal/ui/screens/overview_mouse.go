@@ -56,7 +56,7 @@ func (s OverviewScreen) HandleMouse(styles theme.Styles, width, height int, even
 		return s, nil
 	}
 
-	if id, ok := actionBarHit(styles, overviewActions, width, event.X, event.Y, 3, event); ok {
+	if id, ok := actionBarHit(styles, overviewActions(state.options.NerdFonts), width, event.X, event.Y, 3, event); ok {
 		return s.runAction(id)
 	}
 	if event.Wheel == 0 && event.Button == MouseButtonRight {
@@ -100,7 +100,7 @@ func (s OverviewScreen) handleHover(styles theme.Styles, width, height int, even
 	if state.info != nil {
 		return s
 	}
-	if id := actionBarHover(styles, overviewActions, width, event.X, event.Y, 3, event); id != "" {
+	if id := actionBarHover(styles, overviewActions(state.options.NerdFonts), width, event.X, event.Y, 3, event); id != "" {
 		state.hoverAction = id
 		state.hoverRow = -1
 		return s

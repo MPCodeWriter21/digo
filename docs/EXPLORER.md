@@ -22,7 +22,9 @@ target is missing.
 
 ## Icons and special directories
 
-When `ui.nerd_fonts` is enabled, each row starts with a file or folder glyph.
+When `ui.nerd_fonts` is enabled, each row starts with a file or folder glyph,
+and the navigation row uses icon buttons padded by two spaces instead of text
+labels.
 Recognized directories keep a role icon and show a short text label such as
 `git`, `venv`, `node`, or `chrome`. The icons come from `internal/icons`; the
 roles and marker rules are documented in [SPECIAL_DIRS.md](SPECIAL_DIRS.md).

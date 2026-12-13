@@ -71,7 +71,7 @@ func (t TempFinder) HandleMouse(styles theme.Styles, width, height int, event Mo
 		return t, nil
 	}
 
-	if id, ok := actionBarHit(styles, tempActions, width, event.X, event.Y, 3, event); ok {
+	if id, ok := actionBarHit(styles, tempActions(state.options.NerdFonts), width, event.X, event.Y, 3, event); ok {
 		return t.runAction(id)
 	}
 
@@ -117,7 +117,7 @@ func (t TempFinder) handleHover(styles theme.Styles, width, height int, event Mo
 	if state.dialog != nil || state.rename != nil || state.moveBox != nil || state.info != nil {
 		return t
 	}
-	if id := actionBarHover(styles, tempActions, width, event.X, event.Y, 3, event); id != "" {
+	if id := actionBarHover(styles, tempActions(state.options.NerdFonts), width, event.X, event.Y, 3, event); id != "" {
 		state.hoverAction = id
 		state.hoverRow = -1
 		return t

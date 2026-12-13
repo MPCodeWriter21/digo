@@ -59,6 +59,7 @@ func ApplyReloaded(screen Screen, reloaded ReloadedConfig) {
 			options.MaxDepth = cfg.Analysis.MaxDepth
 			options.Workers = cfg.Analysis.Workers
 			options.TopN = cfg.Analysis.OverviewTop
+			options.NerdFonts = cfg.UI.NerdFonts
 			options.UseBuiltinTempPatterns = cfg.Temp.UseBuiltinPatterns
 			options.TempPatterns = append([]string(nil), cfg.Temp.Patterns...)
 			options.Mouse = cfg.UI.Mouse
@@ -102,6 +103,7 @@ func ApplyReloaded(screen Screen, reloaded ReloadedConfig) {
 		if typed.state != nil {
 			typed.state.options.MaxDepth = cfg.Analysis.MaxDepth
 			typed.state.options.Workers = cfg.Analysis.Workers
+			typed.state.options.NerdFonts = cfg.UI.NerdFonts
 			typed.state.options.Mouse = cfg.UI.Mouse
 			if !cfg.UI.Mouse {
 				typed.state.hoverRow = -1
