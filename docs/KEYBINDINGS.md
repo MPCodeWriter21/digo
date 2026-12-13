@@ -26,19 +26,22 @@ Mouse reporting is on by default; set `ui.mouse = false` to turn it off.
 | Move the pointer | Tint the row, action chip, tab, or menu item under it. The cursor and the active tab do not change. |
 | Click a list row | Select it. In Settings it moves the focused field or section header. |
 | Double click a row | Run the row's primary action: open in Explorer, file info in Duplicates and Temp files, activate the field or fold the section in Settings. |
-| Click an action chip | Run that chip. Every tab paints one row of `[bracketed]` chips under the status line. |
+| Click an action chip | Run that chip. Every tab paints one row of `[bracketed]` chips under the status line while `ui.mouse` is on; turning mouse support off hides the row. |
 | Right click a list | Open the shared context menu at the pointer. It groups the actions that apply to the tab, shows the configured shortcut next to each command, greys out commands that cannot run, and paints Delete with the error color. The Explorer menu adds navigation, clipboard, and create actions; the Overview, Duplicate finder, Temp files, and Statistics menus cover their scan and file actions. `esc`, `q`, or a click outside closes it. |
 | Mouse back / forward button | Move through the Explorer history. |
 | Click outside a popup | Cancel a delete, rename, or move confirmation, or close help, file info, paste, and prompts. A click outside a focused terminal detaches it. |
 | Click a terminal dock chip | Restore that minimized terminal session. The wheel over the dock restores the first minimized session. |
-| Click a popup action row | Run paste in the paste popup, hash in the file-info popup, or close file info. |
+| Click a popup action row | Run paste in the paste popup, hash in the file-info popup, close file info, or pick a target in the Analyze directory popup. Moving the pointer over the Analyze directory rows moves its highlight. |
 
 The action chips replace the blank spacer row above each list, so the list
 geometry does not move. The Explorer row reads
-`[back] [forward] [up] [reload] [analyze] [menu]`; Duplicates, Temp files, and
-Statistics show `[scan] [cancel]` plus their own options; Overview shows
-`[scan] [cancel]`. A chip hit-tests by its exact rendered cells, so a click on
-the gap or on the last character decides correctly.
+`[back] [forward] [up] [reload] [analyze] [menu]`, or one nerd font glyph per
+button when `ui.nerd_fonts` is on; every icon button is exactly three cells
+wide. Duplicates, Temp files, and Statistics show `[scan] [cancel]` plus their
+own options; Overview shows `[scan] [cancel]`. A chip hit-tests by its exact
+rendered cells, so a click on the gap or on the last character decides
+correctly. Setting `ui.mouse` to false hides the chip row and disables hover
+until the setting is turned back on.
 
 Destructive confirmation dialogs stay keyboard-confirmed: a click outside
 cancels them, but no click deletes anything. Clicks on the header and footer do

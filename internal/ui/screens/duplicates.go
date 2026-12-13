@@ -38,7 +38,9 @@ type DuplicateOptions struct {
 	MaxDepth   int
 	Workers    int
 	NerdFonts  bool
-	Keys       keymap.Map
+	// Mouse draws the clickable action chips and enables their hover.
+	Mouse bool
+	Keys  keymap.Map
 	// FuzzyThreshold is the minimum similarity for media-name-fuzzy matching.
 	FuzzyThreshold float64
 	// MediaTokens extends the built-in media release-tag dictionary.
@@ -1379,7 +1381,10 @@ func (d DuplicateFinder) View(styles theme.Styles, width, height int) string {
 	if state.err != nil {
 		statusStyle = styles.Error
 	}
-	bar, _ := renderActionBar(styles, duplicateActions, width, state.hoverAction)
+	bar := ""
+	if state.options.Mouse {
+		bar, _ = renderActionBar(styles, duplicateActions, width, state.hoverAction)
+	}
 	lines = append(lines, statusStyle.Render(truncatePlain(state.statusText(width), width)), bar)
 
 	if len(state.rows) == 0 {

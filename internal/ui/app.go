@@ -203,7 +203,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			screens.ApplyReloaded(screen, screens.ReloadedConfig(reloaded))
 		}
-		return m.updateAll(msg)
+		toggle := tea.Cmd(nil)
+		if m.mouseEnabled != reloaded.Config.UI.Mouse {
+			m.mouseEnabled = reloaded.Config.UI.Mouse
+			m.hoverValid = false
+			m.hoverTab = -1
+			if m.mouseEnabled {
+				toggle = tea.EnableMouseAllMotion
+			} else {
+				toggle = tea.DisableMouse
+			}
+		}
+		next, command := m.updateAll(msg)
+		if toggle != nil {
+			return next, tea.Batch(command, toggle)
+		}
+		return next, command
 	}
 	if request, ok := msg.(screens.RevealInExplorer); ok {
 		return m.revealInExplorer(request)

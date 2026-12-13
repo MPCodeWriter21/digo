@@ -6,6 +6,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/MPCodeWriter21/digo-tui/internal/explorer"
+	"github.com/MPCodeWriter21/digo-tui/internal/icons"
 	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
@@ -21,15 +22,38 @@ var explorerNavItems = []Action{
 	{ID: "menu", Label: "[menu]"},
 }
 
-// renderExplorerNav draws the navigation row. hoverID tints one chip.
-func renderExplorerNav(styles theme.Styles, width int, hoverID string) string {
-	bar, _ := renderActionBar(styles, explorerNavItems, width, hoverID)
+// explorerNavIcons replaces the labels with one-cell nerd font glyphs, so every
+// button keeps the same three-cell width.
+var explorerNavIcons = []Action{
+	{ID: "back", Label: "[" + icons.BackIcon + "]"},
+	{ID: "forward", Label: "[" + icons.ForwardIcon + "]"},
+	{ID: "up", Label: "[" + icons.UpIcon + "]"},
+	{ID: "reload", Label: "[" + icons.ReloadIcon + "]"},
+	{ID: "analyze", Label: "[" + icons.AnalyzeIcon + "]"},
+	{ID: "menu", Label: "[" + icons.MenuIcon + "]"},
+}
+
+// explorerNavActions returns the chips for the current font setting.
+func explorerNavActions(nerdFonts bool) []Action {
+	if nerdFonts {
+		return explorerNavIcons
+	}
+	return explorerNavItems
+}
+
+// renderExplorerNav draws the navigation row. hoverID tints one chip. It draws
+// nothing when mouse support is off.
+func renderExplorerNav(styles theme.Styles, width int, hoverID string, nerdFonts, mouse bool) string {
+	if !mouse {
+		return ""
+	}
+	bar, _ := renderActionBar(styles, explorerNavActions(nerdFonts), width, hoverID)
 	return bar
 }
 
 // explorerNavHit resolves a click on the navigation row.
-func explorerNavHit(styles theme.Styles, width int, event MouseEvent) (string, bool) {
-	return actionBarHit(styles, explorerNavItems, width, event.X, event.Y, 3, event)
+func explorerNavHit(styles theme.Styles, width int, nerdFonts bool, event MouseEvent) (string, bool) {
+	return actionBarHit(styles, explorerNavActions(nerdFonts), width, event.X, event.Y, 3, event)
 }
 
 // explorerContextMenu builds the right-click menu for the focused entry or the

@@ -5,6 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
 
@@ -88,10 +89,25 @@ func (e FileExplorer) handleMouse(styles theme.Styles, width, height int, event 
 		return e.handlePromptMouse(styles, width, height, event)
 	}
 	if state.analysisMenu {
-		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(e.renderAnalysisMenu(styles, width), width, height, event) {
+		if event.Wheel != 0 {
+			return e, nil
+		}
+		if event.Button == MouseButtonRight {
 			state.analysisMenu = false
 			state.status = "Analysis menu closed."
+			return e, nil
+		}
+		if event.Button != MouseButtonLeft {
+			return e, nil
+		}
+		if mouseOutside(e.renderAnalysisMenu(styles, width), width, height, event) {
+			state.analysisMenu = false
+			state.status = "Analysis menu closed."
+			return e, nil
+		}
+		if index, ok := e.analysisMenuTargetAt(styles, width, height, event); ok {
+			state.analysisCursor = index
+			return e.runAnalysisTarget(index)
 		}
 		return e, nil
 	}
@@ -105,7 +121,7 @@ func (e FileExplorer) handleMouse(styles theme.Styles, width, height int, event 
 	if event.Wheel == 0 && event.Button == MouseButtonForward {
 		return e.navigateHistory(1)
 	}
-	if action, ok := explorerNavHit(styles, width, event); ok {
+	if action, ok := explorerNavHit(styles, width, e.state.options.NerdFonts, event); ok {
 		return e.runNavAction(action)
 	}
 	if event.Wheel == 0 && event.Button == MouseButtonRight {
@@ -255,11 +271,17 @@ func (e FileExplorer) handleHover(styles theme.Styles, width, height int, event 
 	if state.menu != nil {
 		return e.handleMenuHover(styles, width, height, event)
 	}
-	if state.deleting || state.info != nil || state.analysisMenu || state.rename != nil ||
+	if state.analysisMenu {
+		if index, ok := e.analysisMenuTargetAt(styles, width, height, event); ok {
+			state.analysisCursor = index
+		}
+		return e
+	}
+	if state.deleting || state.info != nil || state.rename != nil ||
 		state.moveBox != nil || state.pasteBox != nil || state.term != nil {
 		return e
 	}
-	if action := actionBarHover(styles, explorerNavItems, width, event.X, event.Y, 3, event); action != "" {
+	if action := actionBarHover(styles, explorerNavActions(state.options.NerdFonts), width, event.X, event.Y, 3, event); action != "" {
 		state.hoverAction = action
 		state.hoverRow = -1
 		return e
@@ -275,4 +297,20 @@ func (e FileExplorer) handleHover(styles theme.Styles, width, height int, event 
 	}
 	state.hoverRow = hoverListIndex(event.Y, 4, state.offset, len(state.entries), visible)
 	return e
+}
+
+// analysisMenuTargetAt maps a pointer cell to a target row. The popup content
+// starts one row below its top border, and three rendered rows sit above the
+// first target: the title, the target path, and a blank line.
+func (e FileExplorer) analysisMenuTargetAt(styles theme.Styles, width, height int, event MouseEvent) (int, bool) {
+	box := e.renderAnalysisMenu(styles, width)
+	bounds := overlay.Bounds(box, width, height)
+	if !bounds.Contains(event.X, event.Y) {
+		return 0, false
+	}
+	row := event.Y - bounds.Top - 1 - 3
+	if row < 0 || row >= len(analysisTargets) {
+		return 0, false
+	}
+	return row, true
 }

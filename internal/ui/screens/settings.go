@@ -102,7 +102,7 @@ var settingGroups = []settingGroup{
 		{Key: "ui.theme_dir", Label: "Theme directory", Kind: settingText, Hint: "custom palette TOML files; empty uses the user config dir/themes"},
 		{Key: "start_screen", Label: "Start screen", Kind: settingChoice, Hint: "left/right cycles the startup tab"},
 		{Key: "ui.nerd_fonts", Label: "Nerd fonts", Kind: settingBool, Hint: "space toggles nerd font icons"},
-		{Key: "ui.mouse", Label: "Mouse", Kind: settingBool, Hint: "space toggles mouse support; restart digo after saving"},
+		{Key: "ui.mouse", Label: "Mouse", Kind: settingBool, Hint: "space toggles mouse support, chips, and hover immediately on save"},
 		{Key: "keymap", Label: "Keybindings", Kind: settingReadOnly, Hint: "read-only; edit the [keys] tables in the configuration file and restart"},
 	}},
 	{Key: "explorer", Title: "Explorer", Fields: []settingField{

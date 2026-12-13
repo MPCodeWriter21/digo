@@ -35,7 +35,9 @@ type OverviewOptions struct {
 	UseBuiltinTempPatterns bool
 	TempPatterns           []string
 
-	Keys keymap.Map
+	// Mouse draws the clickable action chips and enables their hover.
+	Mouse bool
+	Keys  keymap.Map
 }
 
 type overviewEvent struct {
@@ -555,7 +557,10 @@ func (s OverviewScreen) View(styles theme.Styles, width, height int) string {
 		statusStyle = styles.Error
 	}
 	top = append(top, statusStyle.Render(truncatePlain(state.statusText(), width)))
-	bar, _ := renderActionBar(styles, overviewActions, width, state.hoverAction)
+	bar := ""
+	if state.options.Mouse {
+		bar, _ = renderActionBar(styles, overviewActions, width, state.hoverAction)
+	}
 	top = append(top, bar)
 	if state.running {
 		top = append(top, styles.Muted.Render(truncatePlain(state.progressText(), width)))

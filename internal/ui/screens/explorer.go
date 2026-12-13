@@ -29,9 +29,11 @@ import (
 
 // ExplorerOptions configure the Explorer screen.
 type ExplorerOptions struct {
-	Root           string
-	ShowHidden     bool
-	NerdFonts      bool
+	Root       string
+	ShowHidden bool
+	NerdFonts  bool
+	// Mouse draws the clickable navigation chips and enables their hover.
+	Mouse          bool
 	Keys           keymap.Map
 	SaveShowHidden func(bool) error
 	// Terminals runs interactive shells for the Explorer. Nil disables the
@@ -646,15 +648,24 @@ func (e FileExplorer) handleAnalysisKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	case "down", "j", "tab":
 		state.analysisCursor = (state.analysisCursor + 1) % len(analysisTargets)
 	case "enter":
-		target := analysisTargets[state.analysisCursor]
-		root := state.analysisTarget()
-		state.analysisMenu = false
-		state.status = "Starting " + target.Title + " in " + root + "."
-		return e, func() tea.Msg {
-			return AnalysisRequest{Target: target.ID, Root: root}
-		}
+		return e.runAnalysisTarget(state.analysisCursor)
 	}
 	return e, nil
+}
+
+// runAnalysisTarget closes the menu and starts one analyzer on the analysis
+// target directory.
+func (e FileExplorer) runAnalysisTarget(index int) (Screen, tea.Cmd) {
+	if index < 0 || index >= len(analysisTargets) {
+		return e, nil
+	}
+	target := analysisTargets[index]
+	root := e.state.analysisTarget()
+	e.state.analysisMenu = false
+	e.state.status = "Starting " + target.Title + " in " + root + "."
+	return e, func() tea.Msg {
+		return AnalysisRequest{Target: target.ID, Root: root}
+	}
 }
 
 // analysisTarget returns the focused directory, or the current directory when
@@ -1383,7 +1394,7 @@ func (e FileExplorer) View(styles theme.Styles, width, height int) string {
 	if state.err != nil {
 		statusStyle = styles.Error
 	}
-	lines = append(lines, statusStyle.Render(truncatePlain(state.statusLine(), width)), renderExplorerNav(styles, width, state.hoverAction))
+	lines = append(lines, statusStyle.Render(truncatePlain(state.statusLine(), width)), renderExplorerNav(styles, width, state.hoverAction, state.options.NerdFonts, state.options.Mouse))
 
 	listHeight := height - len(lines) - 1
 	if listHeight < 1 {

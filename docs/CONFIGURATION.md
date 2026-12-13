@@ -24,7 +24,7 @@ project-local file wins over the user file.
 | `start_screen` | string | `"explorer"` | Tab opened at startup: `explorer`, `overview`, `duplicates`, `temp`, `stats`, `settings`, `system`. |
 | `ui.show_hidden` | bool | `false` | Show hidden files in listings. |
 | `ui.nerd_fonts` | bool | `true` | Render nerd font icons for entries. Set to `false` on terminals without a patched font. |
-| `ui.mouse` | bool | `true` | Enable cell-motion mouse reporting. Set to `false` on terminals that mis-handle mouse reports; this restores keyboard-only behaviour. |
+| `ui.mouse` | bool | `true` | Enable mouse reporting, hover, clickable chips, and context menus. Set to `false` on terminals that mis-handle mouse reports; this restores keyboard-only behaviour and hides the chip rows. Saving the setting in the Settings tab applies it immediately. |
 | `ui.preview_enabled` | bool | `false` | Open the file preview panel on the right at startup. `p` toggles it at runtime. |
 | `ui.preview_width` | int | `30` | Preview panel width as a percent of the screen, 15 to 60. |
 | `ui.preview_word_wrap` | bool | `false` | Wrap long preview lines. `false` truncates them at the panel edge. |

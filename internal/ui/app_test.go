@@ -8,8 +8,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 
+	"github.com/MPCodeWriter21/digo-tui/internal/config"
 	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/screens"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
@@ -380,5 +382,42 @@ func TestLightThemePaintsTheWholeView(t *testing.T) {
 		if !strings.Contains(line, "48;2;247;249;252") {
 			t.Fatalf("line %d does not paint the light background: %q", index, line)
 		}
+	}
+}
+
+func TestSettingsSavedTogglesMouseLive(t *testing.T) {
+	model := testModel()
+	if !model.mouseEnabled {
+		t.Fatal("test model should start with mouse enabled")
+	}
+	mouseOff := config.Config{Theme: theme.Default().Name, UI: config.UIConfig{Mouse: false}}
+	updated, command := model.Update(screens.SettingsSaved{Config: mouseOff, Keys: keymap.Default()})
+	model = updated.(Model)
+	if model.mouseEnabled {
+		t.Fatal("saving mouse=false left mouse enabled")
+	}
+	if command == nil {
+		t.Fatal("disabling mouse returned no command")
+	}
+	view := model.screens[screens.Explorer].View(model.styles, 80, 20)
+	if strings.Contains(ansi.Strip(view), "[back]") {
+		t.Fatal("Explorer still draws mouse chips after mouse=false")
+	}
+	if model.hoverValid || model.hoverTab != -1 {
+		t.Fatalf("hover survived mouse=false: valid=%v tab=%d", model.hoverValid, model.hoverTab)
+	}
+
+	mouseOn := config.Config{Theme: theme.Default().Name, UI: config.UIConfig{Mouse: true}}
+	updated, command = model.Update(screens.SettingsSaved{Config: mouseOn, Keys: keymap.Default()})
+	model = updated.(Model)
+	if !model.mouseEnabled {
+		t.Fatal("saving mouse=true left mouse disabled")
+	}
+	if command == nil {
+		t.Fatal("enabling mouse returned no command")
+	}
+	view = model.screens[screens.Explorer].View(model.styles, 80, 20)
+	if !strings.Contains(ansi.Strip(view), "[back]") {
+		t.Fatal("Explorer did not draw mouse chips after mouse=true")
 	}
 }

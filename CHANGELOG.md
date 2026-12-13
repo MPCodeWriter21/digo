@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- With nerd fonts enabled, the Explorer navigation row draws one icon per
+  button instead of the `[back]`-style labels. Every icon button keeps the same
+  three-cell width, and the plain labels return when `ui.nerd_fonts` is off.
+- The Analyze directory popup handles the pointer: moving over a target moves
+  the highlight, a click runs that target, and a click outside or a right click
+  closes the popup.
 - Right-clicking a list in the Explorer, Overview, Duplicate finder, Temp files,
   or Statistics opens one shared context menu. The menu groups the actions that
   apply to the tab, shows each configured shortcut, greys out commands that
@@ -97,6 +103,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Toggling `ui.mouse` in the Settings tab now applies immediately. Saving the
+  setting enables or disables terminal mouse reporting and rebuilds the screen
+  views without a restart, and turning mouse support off hides the clickable
+  action and navigation chip rows.
 - Moving the pointer now highlights the row, action chip, tab, or context-menu
   item under it with a subtle background tint, without moving the cursor or
   switching tabs. Cursor and multi-selection keep their stronger highlight.

@@ -25,7 +25,9 @@ type StatsOptions struct {
 	// Tree selects a whole-tree scan. False limits the scan to the files
 	// directly inside Root.
 	Tree bool
-	Keys keymap.Map
+	// Mouse draws the clickable action chips and enables their hover.
+	Mouse bool
+	Keys  keymap.Map
 }
 
 type statsEvent struct {
@@ -341,7 +343,10 @@ func (s StatsScreen) View(styles theme.Styles, width, height int) string {
 	if state.err != nil {
 		statusStyle = styles.Error
 	}
-	bar, _ := renderActionBar(styles, statsActions, width, state.hoverAction)
+	bar := ""
+	if state.options.Mouse {
+		bar, _ = renderActionBar(styles, statsActions, width, state.hoverAction)
+	}
 	lines = append(lines, statusStyle.Render(truncatePlain(state.statusText(), width)), bar)
 
 	if len(state.result.Types) == 0 {

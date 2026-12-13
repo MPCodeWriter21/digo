@@ -32,7 +32,9 @@ type TempOptions struct {
 	UseBuiltinPatterns bool
 	Patterns           []string
 	NerdFonts          bool
-	Keys               keymap.Map
+	// Mouse draws the clickable action chips and enables their hover.
+	Mouse bool
+	Keys  keymap.Map
 }
 
 type tempEvent struct {
@@ -865,7 +867,10 @@ func (t TempFinder) View(styles theme.Styles, width, height int) string {
 	if state.err != nil {
 		statusStyle = styles.Error
 	}
-	bar, _ := renderActionBar(styles, tempActions, width, state.hoverAction)
+	bar := ""
+	if state.options.Mouse {
+		bar, _ = renderActionBar(styles, tempActions, width, state.hoverAction)
+	}
 	lines = append(lines, statusStyle.Render(truncatePlain(state.statusText(width), width)), bar)
 
 	if len(state.rows) == 0 {

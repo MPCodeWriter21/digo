@@ -24,6 +24,11 @@ func ApplyReloaded(screen Screen, reloaded ReloadedConfig) {
 		if typed.state != nil {
 			typed.state.options.ShowHidden = cfg.UI.ShowHidden
 			typed.state.options.NerdFonts = cfg.UI.NerdFonts
+			typed.state.options.Mouse = cfg.UI.Mouse
+			if !cfg.UI.Mouse {
+				typed.state.hoverRow = -1
+				typed.state.hoverAction = ""
+			}
 			typed.state.options.Keys = reloaded.Keys
 			typed.state.options.TerminalMode = cfg.Terminal.Mode
 			typed.state.options.PreviewWidth = cfg.UI.PreviewWidth
@@ -56,6 +61,11 @@ func ApplyReloaded(screen Screen, reloaded ReloadedConfig) {
 			options.TopN = cfg.Analysis.OverviewTop
 			options.UseBuiltinTempPatterns = cfg.Temp.UseBuiltinPatterns
 			options.TempPatterns = append([]string(nil), cfg.Temp.Patterns...)
+			options.Mouse = cfg.UI.Mouse
+			if !cfg.UI.Mouse {
+				typed.state.hoverRow = -1
+				typed.state.hoverAction = ""
+			}
 			options.Keys = reloaded.Keys
 		}
 	case DuplicateFinder:
@@ -67,6 +77,11 @@ func ApplyReloaded(screen Screen, reloaded ReloadedConfig) {
 			options.MaxDepth = cfg.Analysis.MaxDepth
 			options.Workers = cfg.Analysis.Workers
 			options.NerdFonts = cfg.UI.NerdFonts
+			options.Mouse = cfg.UI.Mouse
+			if !cfg.UI.Mouse {
+				typed.state.hoverRow = -1
+				typed.state.hoverAction = ""
+			}
 			options.Keys = reloaded.Keys
 		}
 	case TempFinder:
@@ -76,12 +91,22 @@ func ApplyReloaded(screen Screen, reloaded ReloadedConfig) {
 			typed.state.options.UseBuiltinPatterns = cfg.Temp.UseBuiltinPatterns
 			typed.state.options.Patterns = append([]string(nil), cfg.Temp.Patterns...)
 			typed.state.options.NerdFonts = cfg.UI.NerdFonts
+			typed.state.options.Mouse = cfg.UI.Mouse
+			if !cfg.UI.Mouse {
+				typed.state.hoverRow = -1
+				typed.state.hoverAction = ""
+			}
 			typed.state.options.Keys = reloaded.Keys
 		}
 	case StatsScreen:
 		if typed.state != nil {
 			typed.state.options.MaxDepth = cfg.Analysis.MaxDepth
 			typed.state.options.Workers = cfg.Analysis.Workers
+			typed.state.options.Mouse = cfg.UI.Mouse
+			if !cfg.UI.Mouse {
+				typed.state.hoverRow = -1
+				typed.state.hoverAction = ""
+			}
 			typed.state.options.Keys = reloaded.Keys
 		}
 	case SystemScreen:

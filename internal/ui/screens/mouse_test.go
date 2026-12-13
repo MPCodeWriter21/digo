@@ -7,9 +7,11 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/MPCodeWriter21/digo-tui/internal/explorer"
+	"github.com/MPCodeWriter21/digo-tui/internal/icons"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
 )
 
@@ -181,7 +183,7 @@ func TestTempAndStatsScanChipsStart(t *testing.T) {
 
 func TestExplorerNavChipsAndContextMenu(t *testing.T) {
 	finder := NewExplorer(ExplorerOptions{Root: t.TempDir()}).(FileExplorer)
-	if got := renderExplorerNav(testStyles(), 100, ""); !strings.Contains(ansi.Strip(got), "[back]") {
+	if got := renderExplorerNav(testStyles(), 100, "", false, true); !strings.Contains(ansi.Strip(got), "[back]") {
 		t.Fatalf("nav bar = %q", got)
 	}
 	_, spans := renderActionBar(testStyles(), explorerNavItems, 100, "")
@@ -369,5 +371,98 @@ func TestExplorerMenuHoverMovesHighlight(t *testing.T) {
 	screen = next.(FileExplorer)
 	if screen.state.menu.Cursor != 1 {
 		t.Fatalf("menu hover cursor = %d, want 1", screen.state.menu.Cursor)
+	}
+}
+
+func TestExplorerNavHidesWhenMouseDisabled(t *testing.T) {
+	root := t.TempDir()
+	writeExplorerFile(t, filepath.Join(root, "a.txt"), "alpha")
+	off := NewExplorer(ExplorerOptions{Root: root, Mouse: false}).(FileExplorer)
+	if plain := ansi.Strip(off.View(testStyles(), 100, 24)); strings.Contains(plain, "[back]") {
+		t.Fatalf("nav chips rendered with mouse off:\n%s", plain)
+	}
+	on := NewExplorer(ExplorerOptions{Root: root, Mouse: true}).(FileExplorer)
+	if plain := ansi.Strip(on.View(testStyles(), 100, 24)); !strings.Contains(plain, "[back]") {
+		t.Fatalf("nav chips missing with mouse on:\n%s", plain)
+	}
+}
+
+func TestExplorerNavUsesEqualWidthNerdIcons(t *testing.T) {
+	actions := explorerNavActions(true)
+	if len(actions) != len(explorerNavItems) {
+		t.Fatalf("icon actions = %d, want %d", len(actions), len(explorerNavItems))
+	}
+	width := lipgloss.Width(actions[0].Label)
+	if width != 3 {
+		t.Fatalf("icon chip width = %d, want 3", width)
+	}
+	for _, action := range actions {
+		if got := lipgloss.Width(action.Label); got != width {
+			t.Fatalf("%s chip width = %d, want %d", action.ID, got, width)
+		}
+		if !strings.Contains(action.Label, icons.BackIcon) &&
+			!strings.Contains(action.Label, icons.ForwardIcon) &&
+			!strings.Contains(action.Label, icons.UpIcon) &&
+			!strings.Contains(action.Label, icons.ReloadIcon) &&
+			!strings.Contains(action.Label, icons.AnalyzeIcon) &&
+			!strings.Contains(action.Label, icons.MenuIcon) {
+			t.Fatalf("%s chip has no nerd glyph: %q", action.ID, action.Label)
+		}
+	}
+	if plain := explorerNavActions(false); plain[0].Label != "[back]" {
+		t.Fatalf("plain back chip = %q", plain[0].Label)
+	}
+}
+
+func TestActionChipsHideWhenMouseDisabled(t *testing.T) {
+	root := t.TempDir()
+	off := NewStats(StatsOptions{Root: root, Mouse: false}).View(testStyles(), 100, 24)
+	if strings.Contains(ansi.Strip(off), "[scan]") {
+		t.Fatalf("stats chips rendered with mouse off:\n%s", ansi.Strip(off))
+	}
+	on := NewStats(StatsOptions{Root: root, Mouse: true}).View(testStyles(), 100, 24)
+	if !strings.Contains(ansi.Strip(on), "[scan]") {
+		t.Fatalf("stats chips missing with mouse on:\n%s", ansi.Strip(on))
+	}
+}
+
+func TestAnalysisMenuMouseHoverAndClick(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "nested"), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	screen := NewExplorer(ExplorerOptions{Root: root, Mouse: true}).(FileExplorer)
+	next, _ := screen.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}})
+	screen = next.(FileExplorer)
+	if !screen.state.analysisMenu {
+		t.Fatal("analyze menu did not open")
+	}
+
+	box := screen.renderAnalysisMenu(testStyles(), 100)
+	bounds := overlay.Bounds(box, 100, 20)
+	// Title, target line, and blank, then the duplicate-finder row.
+	targetY := bounds.Top + 1 + 3 + 1
+
+	next, _ = screen.HandleMouse(testStyles(), 100, 20, MouseEvent{
+		X: bounds.Left + 2, Y: targetY, Motion: true,
+	})
+	screen = next.(FileExplorer)
+	if screen.state.analysisCursor != 1 {
+		t.Fatalf("hover cursor = %d, want 1", screen.state.analysisCursor)
+	}
+
+	next, command := screen.handleMouse(testStyles(), 100, 20, MouseEvent{
+		X: bounds.Left + 2, Y: targetY, Button: MouseButtonLeft,
+	})
+	screen = next.(FileExplorer)
+	if screen.state.analysisMenu {
+		t.Fatal("click did not close the analyze menu")
+	}
+	if command == nil {
+		t.Fatal("click returned no command")
+	}
+	request, ok := command().(AnalysisRequest)
+	if !ok || request.Target != Duplicates {
+		t.Fatalf("clicked target = %#v", request)
 	}
 }

@@ -16,6 +16,15 @@ const (
 	FileIcon   = "\uf15b"
 	LinkIcon   = "\uf0c1"
 
+	// Navigation glyphs label the Explorer toolbar buttons when nerd fonts
+	// are enabled. Every glyph is one cell wide.
+	BackIcon    = "\uf060"
+	ForwardIcon = "\uf061"
+	UpIcon      = "\uf148"
+	ReloadIcon  = "\uf021"
+	AnalyzeIcon = "\uf080"
+	MenuIcon    = "\uf0c9"
+
 	gitIcon     = "\ue702"
 	pythonIcon  = "\ue73c"
 	nodeIcon    = "\ue718"

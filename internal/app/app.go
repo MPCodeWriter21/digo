@@ -151,6 +151,7 @@ func Run(opts Options) error {
 			Root:               startPath,
 			ShowHidden:         cfg.UI.ShowHidden,
 			NerdFonts:          cfg.UI.NerdFonts,
+			Mouse:              cfg.UI.Mouse,
 			SaveShowHidden:     saveShowHidden,
 			Terminals:          terminals,
 			TerminalMode:       cfg.Terminal.Mode,
@@ -177,6 +178,7 @@ func Run(opts Options) error {
 			MediaRequireSameExtension: !cfg.Duplicates.CrossExtension,
 			UseBuiltinTempPatterns:    cfg.Temp.UseBuiltinPatterns,
 			TempPatterns:              cfg.Temp.Patterns,
+			Mouse:                     cfg.UI.Mouse,
 		},
 		Temp: screens.TempOptions{
 			Root:               startPath,
@@ -186,6 +188,7 @@ func Run(opts Options) error {
 			UseBuiltinPatterns: cfg.Temp.UseBuiltinPatterns,
 			Patterns:           cfg.Temp.Patterns,
 			NerdFonts:          cfg.UI.NerdFonts,
+			Mouse:              cfg.UI.Mouse,
 		},
 		Stats: screens.StatsOptions{
 			Root:     startPath,
@@ -193,6 +196,7 @@ func Run(opts Options) error {
 			Workers:  cfg.Analysis.Workers,
 			Filters:  filterSet,
 			Tree:     true,
+			Mouse:    cfg.UI.Mouse,
 		},
 		Duplicates: screens.DuplicateOptions{
 			Root:                      startPath,
@@ -204,6 +208,7 @@ func Run(opts Options) error {
 			MaxDepth:                  cfg.Analysis.MaxDepth,
 			Workers:                   cfg.Analysis.Workers,
 			NerdFonts:                 cfg.UI.NerdFonts,
+			Mouse:                     cfg.UI.Mouse,
 			FuzzyThreshold:            cfg.Duplicates.FuzzyThreshold,
 			MediaTokens:               cfg.Duplicates.MediaTokens,
 			MediaRequireSameExtension: !cfg.Duplicates.CrossExtension,
