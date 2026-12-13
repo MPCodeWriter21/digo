@@ -5,14 +5,19 @@ the configuration, and the screens.
 
 ## Startup flow
 
-1. `cmd/digo` parses `digo [path]`, `--version`, and `--config` with Cobra.
+1. `internal/cli` parses `digo [path]` and the opt-in `-c` command tree with
+   Cobra. Bare `digo [path]` hands off to the TUI; `digo -c <command>` runs one
+   scriptable command.
 2. `internal/app` resolves the start path and configuration, validates the
    values, and selects a palette and start screen.
 3. `internal/ui` builds the root model and the screen router.
 4. The Bubble Tea program runs in the alternate screen.
 
-`internal/app` is the only package that knows about all the layers. The UI does
-not read configuration files, and the config package does not import the UI.
+`internal/cli` is a second consumer of the headless packages. It resolves the
+same configuration, filters, and analyzer options as `internal/app`, then prints
+tables or the `digo.cli/v1` JSON envelope. `internal/app` remains the only
+package that knows about every TUI layer. The UI does not read configuration
+files, and the config package does not import the UI.
 
 ## Terminal sessions
 
@@ -28,7 +33,11 @@ process itself. `Manager.CloseAll` runs on exit and kills every shell.
 
 | Package | Responsibility |
 | --- | --- |
-| `cmd/digo` | CLI surface and process exit codes. |
+| `cmd/digo` | Thin process entry; delegates to `internal/cli`. |
+| `internal/cli` | Flag-gated command tree, shared flags, config resolution, exit codes. |
+| `internal/cli/output` | Human tables, progress, TTY detection, JSON envelopes. |
+| `internal/cli/schema` | Stable `digo.cli/v1` payload contract. |
+| `internal/units` | Human-readable size parsing shared by the TUI and CLI. |
 | `internal/app` | Wiring: path resolution, config, palette, start screen. |
 | `internal/ui` | Root model, tab router, header, footer, help popup. |
 | `internal/ui/screens` | Tab catalogue, the `Screen` interface, and analysis requests. |

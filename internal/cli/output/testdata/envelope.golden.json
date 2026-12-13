@@ -1,0 +1,20 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "dupes",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/tmp/data",
+  "data": {
+    "count": 2,
+    "paths": [
+      "/tmp/a",
+      "/tmp/b"
+    ]
+  },
+  "errors": [
+    {
+      "op": "walk",
+      "path": "/tmp/no",
+      "message": "permission denied"
+    }
+  ]
+}

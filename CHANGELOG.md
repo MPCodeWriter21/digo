@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The first command-line foundation. Bare `digo [path]` still opens the TUI;
+  `-c` / `--cli` enables the scriptable command tree. `digo -c version` prints
+  the build stamp, `--json` wraps it in the versioned `digo.cli/v1` envelope,
+  and bare `digo -c` prints the CLI help. Shared flags resolve the same config
+  and filters as the TUI, with explicit flags taking precedence. Exit codes are
+  0 for success, 1 for runtime errors, 2 for usage errors, 3 for partial
+  failures, and 130 when interrupted. See [docs/CLI.md](docs/CLI.md).
 - Every modal section now has a pointer path out. The minimum-size editor,
   batch rename and move dialogs, delete confirmation, and text prompts draw
   confirm and cancel buttons. The rule editor selects a clause on a click,

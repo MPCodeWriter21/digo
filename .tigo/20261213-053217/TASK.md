@@ -1,6 +1,6 @@
 # CLI foundation: command tree, -c gate, output contract, exit codes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 76
 - TAGS: cli, phase0
 
