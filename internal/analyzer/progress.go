@@ -2,6 +2,7 @@ package analyzer
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/MPCodeWriter21/digo-tui/internal/filters"
 )
@@ -57,7 +58,16 @@ type Options struct {
 	MaxDepth int
 	// MinFileSize skips regular files smaller than this many bytes before they
 	// are emitted. Zero emits every file.
-	MinFileSize    int64
+	MinFileSize int64
+	// MaxFileSize skips regular files larger than this many bytes. Zero keeps
+	// every size.
+	MaxFileSize int64
+	// ModifiedAfter keeps only regular files modified after this time. The
+	// zero time keeps every file.
+	ModifiedAfter time.Time
+	// ModifiedBefore keeps only regular files modified before this time. The
+	// zero time keeps every file.
+	ModifiedBefore time.Time
 	FollowSymlinks bool
 	// TrackFileIdentity retains file identity so Entry.SameFile can detect
 	// hard-link aliases. It costs memory per emitted entry.
@@ -65,4 +75,21 @@ type Options struct {
 	Filters           filters.Set
 	Progress          ProgressFunc
 	Visit             func(Entry) error
+}
+
+// allowsFile reports whether a regular file passes the size and time bounds.
+func (o Options) allowsFile(entry Entry) bool {
+	if entry.Size < o.MinFileSize {
+		return false
+	}
+	if o.MaxFileSize > 0 && entry.Size > o.MaxFileSize {
+		return false
+	}
+	if !o.ModifiedAfter.IsZero() && !entry.ModTime.After(o.ModifiedAfter) {
+		return false
+	}
+	if !o.ModifiedBefore.IsZero() && !entry.ModTime.Before(o.ModifiedBefore) {
+		return false
+	}
+	return true
 }

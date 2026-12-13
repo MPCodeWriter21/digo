@@ -86,6 +86,7 @@ func NewProgram(in io.Reader, out, errOut io.Writer) *Program {
 		return &ExitError{Code: ExitUsage, Err: err}
 	})
 	root.AddCommand(app.newVersionCommand())
+	root.AddCommand(app.newAnalysisCommands()...)
 	return &Program{app: app}
 }
 
@@ -122,6 +123,9 @@ func (p *Program) reportError(err error) int {
 	var exitErr *ExitError
 	if errors.As(err, &exitErr) {
 		code = exitErr.Code
+		if exitErr.Reported {
+			return code
+		}
 	} else if isUsageError(err) {
 		code = ExitUsage
 	}

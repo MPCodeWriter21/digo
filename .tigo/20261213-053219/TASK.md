@@ -1,6 +1,6 @@
 # CLI read-only analysis commands
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 74
 - TAGS: cli, phase1
 

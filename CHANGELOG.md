@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The read-only analysis commands: `overview`, `stats`, `dupes`, `temp`,
+  `special`, and `size`. Human output is an aligned table; `--json` emits the
+  `digo.cli/v1` envelope with per-command payloads. `dupes` accepts a strategy,
+  scope, size and sample bounds, media options, and `--rule` / `--rules-file`
+  expressions. `--keep` selects the copy to keep and reports the removal set in
+  `data.selected` without touching files. `--from`, `--null`, and the global
+  size and time bounds now feed every scan. Golden JSON tests cover duplicates,
+  temp, stats, and overview. See [docs/CLI.md](docs/CLI.md).
 - The first command-line foundation. Bare `digo [path]` still opens the TUI;
   `-c` / `--cli` enables the scriptable command tree. `digo -c version` prints
   the build stamp, `--json` wraps it in the versioned `digo.cli/v1` envelope,

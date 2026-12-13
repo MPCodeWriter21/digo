@@ -145,10 +145,15 @@ type DuplicateOptions struct {
 	// Scope selects files, directories, or both. Empty means files.
 	Scope    DuplicateScope
 	MinSize  int64
+	MaxSize  int64
 	MaxDepth int
 	Workers  int
-	Filters  filters.Set
-	Progress func(DuplicateProgress)
+	// ModifiedAfter and ModifiedBefore bound candidate modification times.
+	ModifiedAfter  time.Time
+	ModifiedBefore time.Time
+	FollowSymlinks bool
+	Filters        filters.Set
+	Progress       func(DuplicateProgress)
 	// FuzzyThreshold is the minimum media-title similarity for fuzzy matching.
 	// Zero uses DefaultFuzzyThreshold.
 	FuzzyThreshold float64
@@ -289,6 +294,10 @@ func FindDuplicates(ctx context.Context, opts DuplicateOptions) (DuplicateResult
 		Workers:           opts.Workers,
 		MaxDepth:          opts.MaxDepth,
 		MinFileSize:       minFileSize,
+		MaxFileSize:       opts.MaxSize,
+		ModifiedAfter:     opts.ModifiedAfter,
+		ModifiedBefore:    opts.ModifiedBefore,
+		FollowSymlinks:    opts.FollowSymlinks,
 		Filters:           opts.Filters,
 		TrackFileIdentity: true,
 		Progress: func(progress Progress) {

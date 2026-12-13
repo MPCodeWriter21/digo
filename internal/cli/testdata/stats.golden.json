@@ -1,0 +1,28 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "stats",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "files": 3,
+    "bytes": 40,
+    "types": [
+      {
+        "extension": "txt",
+        "files": 2,
+        "bytes": 10,
+        "file_percent": 50,
+        "size_percent": 25
+      },
+      {
+        "extension": "log",
+        "files": 1,
+        "bytes": 30,
+        "file_percent": 25,
+        "size_percent": 75
+      }
+    ],
+    "sort": "size"
+  },
+  "errors": []
+}

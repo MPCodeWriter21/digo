@@ -1,0 +1,49 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "dupes",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "strategy": "size-samples",
+    "files": 4,
+    "candidates": 2,
+    "candidate_bytes": 20,
+    "groups": [
+      {
+        "kind": "files",
+        "size": 10,
+        "wasted": 10,
+        "files": [
+          {
+            "path": "/data/a.txt",
+            "rel_path": "a.txt",
+            "name": "a.txt",
+            "size": 10
+          },
+          {
+            "path": "/data/b.txt",
+            "rel_path": "b.txt",
+            "name": "b.txt",
+            "size": 10
+          }
+        ]
+      }
+    ],
+    "fuzzy_groups": [],
+    "directory_groups": [],
+    "group_count": 1,
+    "wasted": 10,
+    "keep": "first",
+    "selected": [
+      {
+        "path": "/data/b.txt",
+        "rel_path": "b.txt",
+        "name": "b.txt",
+        "size": 10,
+        "kind": "file",
+        "group": 0
+      }
+    ]
+  },
+  "errors": []
+}

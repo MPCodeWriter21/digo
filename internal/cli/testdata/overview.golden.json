@@ -1,0 +1,67 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "overview",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "files": 3,
+    "directories": 1,
+    "bytes": 40,
+    "duration_ms": 12,
+    "types": [
+      {
+        "extension": "txt",
+        "files": 2,
+        "bytes": 10,
+        "file_percent": 66.67,
+        "size_percent": 25
+      },
+      {
+        "extension": "log",
+        "files": 1,
+        "bytes": 30,
+        "file_percent": 33.33,
+        "size_percent": 75
+      }
+    ],
+    "type_total": 2,
+    "largest": [
+      {
+        "path": "/data/a.log",
+        "rel_path": "a.log",
+        "name": "a.log",
+        "size": 30
+      }
+    ],
+    "duplicates": {
+      "strategy": "size-samples",
+      "groups": 1,
+      "files": 2,
+      "bytes": 20,
+      "wasted": 10
+    },
+    "temp": {
+      "items": 1,
+      "bytes": 2,
+      "groups": 1,
+      "patterns": 1,
+      "empty_files": 0,
+      "empty_directories": 0,
+      "broken_symlinks": 0
+    },
+    "empty_files": 0,
+    "empty_directories": 0,
+    "broken_symlinks": 0,
+    "specials": [
+      {
+        "path": "/data/.git",
+        "rel_path": ".git",
+        "kind": "git",
+        "label": "Git repository",
+        "bytes": 4
+      }
+    ],
+    "special_total": 1
+  },
+  "errors": []
+}

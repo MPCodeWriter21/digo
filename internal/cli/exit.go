@@ -15,6 +15,9 @@ const (
 type ExitError struct {
 	Code int
 	Err  error
+	// Reported marks an error the command already printed. The reporter then
+	// returns Code without writing a second message or JSON envelope.
+	Reported bool
 }
 
 // Error implements error.

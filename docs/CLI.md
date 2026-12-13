@@ -23,6 +23,7 @@ of the surface is listed in [Planned commands](#planned-commands).
 | Command | Status |
 | --- | --- |
 | `version` | Available |
+| `overview`, `stats`, `dupes`, `temp`, `special`, `size` | Available |
 | `completion bash\|zsh\|fish\|powershell` | Available, gated by `-c` |
 
 ## Shared flags
@@ -115,13 +116,76 @@ Contract:
 Scripts should inspect the payload for "not found" results; a completed scan
 with no matches exits `0`.
 
+## Analysis commands
+
+All analysis commands take at most one path. Without a path they scan the
+working directory. `--from FILE|-` and `--null` supply that one root from a
+path list or a JSON envelope.
+
+| Command | Output |
+| --- | --- |
+| `overview [PATH]` | Totals, file types, largest files, duplicate and temp summaries, special directories. `--top` limits each list. |
+| `stats [PATH]` | File types with count and size percentages. `--sort size\|count\|name`, default `size`. |
+| `dupes [PATH]` | Duplicate files, directory trees, or both. |
+| `temp [PATH]` | Temp patterns, empty files, empty directories, broken symlinks. `--pattern` adds a pattern; `--no-builtin-patterns` disables the defaults. |
+| `special [PATH]` | Detected project, cache, and profile directories. `--top` limits the list. |
+| `size [PATH]` | Total size of each directory below the root. `--top` defaults to `20`; zero shows every directory. |
+
+`overview` and `dupes` accept the duplicate options:
+
+| Flag | Meaning |
+| --- | --- |
+| `--strategy NAME` | `size-samples`, `full-hash`, `full-bytes`, `name`, `media-name`, or `media-name-fuzzy`. |
+| `--scope files\|directories\|both` | Compare files, directory trees, or both. |
+| `--min-size SIZE` | Ignore duplicate candidates smaller than `SIZE`. |
+| `--sample-bytes SIZE` | Bytes sampled at each end by `size-samples`. |
+| `--fuzzy-threshold N` | Minimum media-title similarity, `0` to `1`. |
+| `--media-fuzzy` | Group similar media titles. |
+| `--cross-extension` | Match media titles across container extensions. |
+| `--media-token TAG` | Extra media release tag. Repeat or comma separate. |
+| `--rule EXPR` | Duplicate rule; see the grammar below. Repeat for OR. |
+| `--rules-file FILE` | TOML or JSON rule groups; see below. |
+
+### Duplicate rule grammar
+
+Commas join clauses with **AND**. Repeated `--rule` flags join groups with
+**OR**. A parameter follows `@`.
+
+```bash
+digo -c dupes . --rule "size-samples@4096,full-hash"
+digo -c dupes . --rule "media-name-fuzzy@0.9" --rule "name"
+```
+
+`size-samples` accepts a byte size. `media-name-fuzzy` accepts a threshold
+between `0` and `1`. Other clauses take no parameter.
+
+`--rules-file` accepts the config rule shape (`[[duplicates.rules]]` or
+`[[rules]]` with `[[...clauses]]`) as TOML, or the same groups as JSON under
+`rules` or `duplicates.rules`. A bare JSON array of groups also works.
+
+`--rule` and `--rules-file` cannot be combined. Either one conflicts with
+`--strategy`, because rules replace the single-strategy shortcut.
+
+### Keep policies
+
+`dupes --keep POLICY` selects which copy of each group stays and lists the rest
+in `data.selected`. It does not delete anything.
+
+| Policy | Kept copy |
+| --- | --- |
+| `newest`, `oldest` | Latest or earliest modification time. |
+| `first`, `last` | Smallest or largest relative path. |
+| `shortest`, `longest` | Shortest or longest relative path. |
+| `shortest-name`, `longest-name` | Shortest or longest file name. |
+
+Ties fall back to the relative path, so the result is deterministic.
+
 ## Planned commands
 
 These commands are tracked as separate phases and will appear here as they
 land:
 
 ```
-overview stats dupes temp special size
 ls tree search info system themes
 mkdir touch rename copy move delete
 batch rename move undo list prune
@@ -145,5 +209,10 @@ clip open reveal edit shell
 ```bash
 digo -c version
 digo -c version --json
+digo -c overview .
+digo -c dupes . --min-size 1MiB --keep oldest
+digo -c dupes . --rule "size-samples@4096,full-hash" --json
+digo -c temp . --pattern "*.tmp"
+digo -c size . --top 10
 digo -c completion bash > digo-completion.bash
 ```

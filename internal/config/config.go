@@ -154,17 +154,17 @@ type DuplicateConfig struct {
 
 // RuleGroup is a conjunction of duplicate clauses.
 type RuleGroup struct {
-	Clauses []RuleClause `toml:"clauses"`
+	Clauses []RuleClause `toml:"clauses" json:"clauses"`
 }
 
 // RuleClause is one duplicate matching criterion.
 type RuleClause struct {
-	Type string `toml:"type"`
+	Type string `toml:"type" json:"type"`
 	// SampleBytes is used by size-samples. Zero uses duplicates.sample_bytes.
-	SampleBytes int64 `toml:"sample_bytes,omitempty"`
+	SampleBytes int64 `toml:"sample_bytes,omitempty" json:"sample_bytes,omitempty"`
 	// FuzzyThreshold is used by media-name-fuzzy. Zero uses
 	// duplicates.fuzzy_threshold.
-	FuzzyThreshold float64 `toml:"fuzzy_threshold,omitempty"`
+	FuzzyThreshold float64 `toml:"fuzzy_threshold,omitempty" json:"fuzzy_threshold,omitempty"`
 }
 
 // validRuleClauseType reports whether a persisted clause type is known.

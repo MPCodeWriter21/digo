@@ -93,6 +93,16 @@ type OverviewOptions struct {
 	MaxDepth int
 	Workers  int
 	Filters  filters.Set
+	// MinFileSize and MaxFileSize bound regular files in every stage. Zero
+	// keeps every size.
+	MinFileSize int64
+	MaxFileSize int64
+	// ModifiedAfter and ModifiedBefore bound regular files by modification
+	// time. The zero time keeps every file.
+	ModifiedAfter  time.Time
+	ModifiedBefore time.Time
+	// FollowSymlinks follows symbolic links during every stage.
+	FollowSymlinks bool
 
 	TopN int
 
@@ -178,9 +188,13 @@ func AnalyzeOverview(ctx context.Context, opts OverviewOptions) (OverviewResult,
 			Rules:                     opts.Rules,
 			Strategy:                  opts.Strategy,
 			SampleSize:                opts.SampleSize,
-			MinSize:                   opts.MinSize,
+			MinSize:                   max(opts.MinSize, opts.MinFileSize),
+			MaxSize:                   opts.MaxFileSize,
 			MaxDepth:                  opts.MaxDepth,
 			Workers:                   scanWorkers,
+			ModifiedAfter:             opts.ModifiedAfter,
+			ModifiedBefore:            opts.ModifiedBefore,
+			FollowSymlinks:            opts.FollowSymlinks,
 			Filters:                   opts.Filters,
 			FuzzyThreshold:            opts.FuzzyThreshold,
 			MediaTokens:               opts.MediaTokens,
@@ -205,6 +219,11 @@ func AnalyzeOverview(ctx context.Context, opts OverviewOptions) (OverviewResult,
 			Root:               opts.Root,
 			MaxDepth:           opts.MaxDepth,
 			Workers:            scanWorkers,
+			MinFileSize:        opts.MinFileSize,
+			MaxFileSize:        opts.MaxFileSize,
+			ModifiedAfter:      opts.ModifiedAfter,
+			ModifiedBefore:     opts.ModifiedBefore,
+			FollowSymlinks:     opts.FollowSymlinks,
 			Filters:            opts.Filters,
 			UseBuiltinPatterns: opts.UseBuiltinTempPatterns,
 			Patterns:           opts.TempPatterns,
@@ -297,10 +316,15 @@ func walkOverview(ctx context.Context, opts OverviewOptions, workers int, report
 	largest := make([]OverviewFile, 0, opts.TopN)
 
 	walkResult, err := Walk(ctx, Options{
-		Root:     opts.Root,
-		Workers:  workers,
-		MaxDepth: opts.MaxDepth,
-		Filters:  opts.Filters,
+		Root:           opts.Root,
+		Workers:        workers,
+		MaxDepth:       opts.MaxDepth,
+		MinFileSize:    opts.MinFileSize,
+		MaxFileSize:    opts.MaxFileSize,
+		ModifiedAfter:  opts.ModifiedAfter,
+		ModifiedBefore: opts.ModifiedBefore,
+		FollowSymlinks: opts.FollowSymlinks,
+		Filters:        opts.Filters,
 		Progress: func(progress Progress) {
 			report(OverviewProgress{
 				Phase:       "files",

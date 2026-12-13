@@ -40,6 +40,15 @@ func Walk(ctx context.Context, opts Options) (Result, error) {
 	if opts.MinFileSize < 0 {
 		return result, errors.New("minimum file size must be zero or greater")
 	}
+	if opts.MaxFileSize < 0 {
+		return result, errors.New("maximum file size must be zero or greater")
+	}
+	if opts.MaxFileSize > 0 && opts.MinFileSize > opts.MaxFileSize {
+		return result, errors.New("minimum file size must not exceed the maximum")
+	}
+	if !opts.ModifiedAfter.IsZero() && !opts.ModifiedBefore.IsZero() && !opts.ModifiedAfter.Before(opts.ModifiedBefore) {
+		return result, errors.New("modified after must be before modified before")
+	}
 
 	root, err := filepath.Abs(opts.Root)
 	if err != nil {
@@ -302,7 +311,7 @@ func (w *walker) processDir(ctx context.Context, task dirTask, queue *dirQueue, 
 		if !w.options.Filters.Allows(target) {
 			continue
 		}
-		if entry.Kind == KindFile && entry.Size < w.options.MinFileSize {
+		if entry.Kind == KindFile && !w.options.allowsFile(entry) {
 			continue
 		}
 		if !w.send(ctx, messages, &entry) {

@@ -102,7 +102,12 @@ type TempOptions struct {
 	Root               string
 	MaxDepth           int
 	Workers            int
+	MinFileSize        int64
+	MaxFileSize        int64
+	ModifiedAfter      time.Time
+	ModifiedBefore     time.Time
 	Filters            filters.Set
+	FollowSymlinks     bool
 	UseBuiltinPatterns bool
 	Patterns           []string
 	Progress           func(TempProgress)
@@ -179,10 +184,15 @@ func FindTempFiles(ctx context.Context, opts TempOptions) (TempResult, error) {
 	)
 
 	walkResult, walkErr := Walk(ctx, Options{
-		Root:     opts.Root,
-		Workers:  opts.Workers,
-		MaxDepth: opts.MaxDepth,
-		Filters:  opts.Filters,
+		Root:           opts.Root,
+		Workers:        opts.Workers,
+		MaxDepth:       opts.MaxDepth,
+		MinFileSize:    opts.MinFileSize,
+		MaxFileSize:    opts.MaxFileSize,
+		ModifiedAfter:  opts.ModifiedAfter,
+		ModifiedBefore: opts.ModifiedBefore,
+		FollowSymlinks: opts.FollowSymlinks,
+		Filters:        opts.Filters,
 		Progress: func(progress Progress) {
 			reporter.update(func(snapshot *TempProgress) {
 				snapshot.Phase = TempScanning
