@@ -206,3 +206,25 @@ func TestTrashCommandGates(t *testing.T) {
 		t.Fatalf("clip exit = %d (stderr %q)", code, stderr)
 	}
 }
+
+func TestDeleteGateFollowsInjectedTerminal(t *testing.T) {
+	app := &App{}
+	app.stdinTerminal = func() bool { return true }
+	if err := app.confirmDeletion("delete", false, false, false); err != nil {
+		t.Fatalf("TTY delete gate: %v", err)
+	}
+	app.stdinTerminal = func() bool { return false }
+	err := app.confirmDeletion("delete", false, false, false)
+	if err == nil || !strings.Contains(err.Error(), "--yes") {
+		t.Fatalf("non-TTY delete gate = %v", err)
+	}
+	if err := app.confirmDeletion("delete", false, true, false); err != nil {
+		t.Fatalf("non-TTY delete with --yes: %v", err)
+	}
+	if err := app.confirmDeletion("delete", false, false, true); err != nil {
+		t.Fatalf("dry-run delete gate: %v", err)
+	}
+	if err := app.confirmDeletion("delete", true, false, false); err == nil {
+		t.Fatal("permanent delete without --yes was allowed")
+	}
+}

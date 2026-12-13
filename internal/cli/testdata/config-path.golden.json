@@ -1,0 +1,13 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "config path",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "read_path": "/home/user/.config/digo/config.toml",
+    "write_path": "/home/user/.config/digo/config.toml",
+    "exists": true,
+    "explicit": false
+  },
+  "errors": []
+}

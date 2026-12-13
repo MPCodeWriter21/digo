@@ -1,0 +1,26 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "copy",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "data": {
+    "dry_run": true,
+    "operations": [
+      {
+        "action": "copy",
+        "source": "/data/a.txt",
+        "destination": "/data/b.txt",
+        "mode": "copy",
+        "status": "planned"
+      },
+      {
+        "action": "copy",
+        "source": "/data/gone.txt",
+        "status": "failed",
+        "error": "source does not exist"
+      }
+    ],
+    "succeeded": 0,
+    "failed": 1
+  },
+  "errors": []
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "batch rename",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "command": "batch rename",
+    "root": "/data",
+    "policy": "abort",
+    "dry_run": true,
+    "applied": false,
+    "changes": [
+      {
+        "old": "/data/a.txt",
+        "new": "/data/pre-a.txt",
+        "status": "ok"
+      },
+      {
+        "old": "/data/b.txt",
+        "new": "/data/pre-b.txt",
+        "status": "conflict",
+        "reason": "target already exists"
+      },
+      {
+        "old": "/data/c.txt",
+        "new": "/data/c.txt",
+        "status": "unchanged"
+      }
+    ],
+    "ok": 1,
+    "unchanged": 1,
+    "conflict": 1,
+    "skip": 0,
+    "invalid": 0,
+    "unmatched": 0,
+    "overwrite": 0
+  },
+  "errors": []
+}

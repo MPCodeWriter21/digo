@@ -11,6 +11,13 @@ gofmt -l .          # no output
 go vet ./...
 go test -count=1 ./...
 golangci-lint run
+
+# Cross-platform build checks, including the platform-only trash backends.
+for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+  GOOS=${target%/*} GOARCH=${target#*/} go build -o /dev/null ./...
+done
+GOOS=linux   GOARCH=amd64 go test -c -o /dev/null ./internal/trash/
+GOOS=darwin  GOARCH=arm64 go test -c -o /dev/null ./internal/trash/
 ```
 
 1. Confirm `CHANGELOG.md` has the release under `## [1.0.0] - YYYY-MM-DD` and

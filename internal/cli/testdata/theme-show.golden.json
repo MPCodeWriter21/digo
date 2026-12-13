@@ -1,0 +1,23 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "themes show",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "data": {
+    "name": "digo-dark",
+    "description": "Default dark palette",
+    "source": "builtin",
+    "colors": {
+      "background": "#000000",
+      "foreground": "#ffffff",
+      "accent": "#00ffff",
+      "muted": "#888888",
+      "border": "#444444",
+      "selection": "#333333",
+      "selected": "#222222",
+      "error": "#ff0000",
+      "success": "#00ff00",
+      "warning": "#ffff00"
+    }
+  },
+  "errors": []
+}

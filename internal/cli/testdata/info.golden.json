@@ -1,0 +1,31 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "info",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "data": {
+    "entries": [
+      {
+        "path": "/data/notes.txt",
+        "name": "notes.txt",
+        "extension": "txt",
+        "size": 12,
+        "mode": "-rw-r--r--",
+        "modified_at": "2026-12-13T10:30:00Z",
+        "read_only": false,
+        "links": 1,
+        "content": {
+          "mime": "text/plain",
+          "kind": "text",
+          "fields": [
+            {
+              "label": "Lines",
+              "value": "1"
+            }
+          ]
+        },
+        "sha256": "abc123"
+      }
+    ]
+  },
+  "errors": []
+}

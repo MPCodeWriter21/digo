@@ -1,0 +1,11 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "version",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "data": {
+    "version": "v1.2.3",
+    "commit": "abc123",
+    "date": "2026-12-13"
+  },
+  "errors": []
+}

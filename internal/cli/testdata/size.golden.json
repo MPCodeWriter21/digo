@@ -1,0 +1,19 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "size",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "total": 2,
+    "bytes": 4096,
+    "directories": [
+      {
+        "path": "/data/src",
+        "rel_path": "src",
+        "bytes": 4096,
+        "files": 2
+      }
+    ]
+  },
+  "errors": []
+}

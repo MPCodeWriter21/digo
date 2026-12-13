@@ -111,7 +111,37 @@ and Windows on amd64 and arm64.
 digo [path]              # open the Digo TUI at <path> (default: current directory)
 digo --config <file>     # use a specific TOML config file
 digo --version           # print the build stamp
+
+digo -c <command>        # run one scriptable command
+digo -c <command> --json # print the versioned JSON envelope
 ```
+
+### Scriptable CLI
+
+Every headless feature is available behind `-c` / `--cli`. Human output is an
+aligned table; `--json` emits the stable `digo.cli/v1` envelope. Paths can come
+from arguments, `--from FILE|-`, or NUL-separated stdin with `--null`.
+
+```bash
+digo -c overview . --json
+digo -c dupes . --min-size 1MiB --keep oldest
+digo -c dupes . --keep oldest --apply --dry-run
+digo -c ls . --long --sort size
+digo -c search TODO . --content
+digo -c delete tmp/cache --yes
+digo -c batch rename *.txt --prefix "draft-" --apply
+digo -c batch undo
+digo -c config set analysis.workers 4
+digo -c trash list
+digo -c completion bash > digo-completion.bash
+```
+
+Mutations are plan-first: `copy`, `move`, `rename`, `batch rename`, and
+`batch move` refuse existing destinations unless `--force` is set, and batch
+commands change nothing without `--apply`. Delete uses the OS trash by default;
+permanent deletion needs `--permanent --yes`. A non-TTY trash delete needs
+`--yes`. See [docs/CLI.md](docs/CLI.md) for every command, flag, exit code, and
+JSON payload.
 
 ### Keys
 

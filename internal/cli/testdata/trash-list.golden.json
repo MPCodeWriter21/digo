@@ -1,0 +1,20 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "trash list",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "entries": [
+      {
+        "name": "notes.txt",
+        "path": "/home/user/.local/share/Trash/files/notes.txt",
+        "original_path": "/home/user/notes.txt",
+        "deleted_at": "2026-12-13T10:30:00Z",
+        "size": 12,
+        "directory": false
+      }
+    ],
+    "total": 1
+  },
+  "errors": []
+}

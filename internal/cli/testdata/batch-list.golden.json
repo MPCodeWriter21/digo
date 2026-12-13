@@ -1,0 +1,18 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "batch list",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "data": {
+    "journals": [
+      {
+        "id": "20261213-123456-abcd1234",
+        "command": "batch rename",
+        "created_at": "2026-12-13T12:34:56Z",
+        "root": "/data",
+        "entries": 2
+      }
+    ],
+    "total": 1
+  },
+  "errors": []
+}

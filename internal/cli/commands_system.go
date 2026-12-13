@@ -258,12 +258,14 @@ func (a *App) newTrashListCommand() *cobra.Command {
 	}
 }
 
+type trashRestoredData struct {
+	Name   string `json:"name"`
+	Target string `json:"target"`
+}
+
 type trashRestoreData struct {
-	Restored []struct {
-		Name   string `json:"name"`
-		Target string `json:"target"`
-	} `json:"restored"`
-	Failed []string `json:"failed,omitempty"`
+	Restored []trashRestoredData `json:"restored"`
+	Failed   []string            `json:"failed,omitempty"`
 }
 
 func (a *App) newTrashRestoreCommand() *cobra.Command {
@@ -303,15 +305,9 @@ func (a *App) newTrashRestoreCommand() *cobra.Command {
 			if err != nil {
 				return runtimef("%v", err)
 			}
-			data := trashRestoreData{Restored: make([]struct {
-				Name   string `json:"name"`
-				Target string `json:"target"`
-			}, 0, len(result.Restored)), Failed: make([]string, 0)}
+			data := trashRestoreData{Restored: make([]trashRestoredData, 0, len(result.Restored)), Failed: make([]string, 0)}
 			for _, entry := range result.Restored {
-				data.Restored = append(data.Restored, struct {
-					Name   string `json:"name"`
-					Target string `json:"target"`
-				}{Name: entry.Entry.Name, Target: entry.Target})
+				data.Restored = append(data.Restored, trashRestoredData{Name: entry.Entry.Name, Target: entry.Target})
 			}
 			for _, failure := range result.Failed {
 				data.Failed = append(data.Failed, failure.Error())

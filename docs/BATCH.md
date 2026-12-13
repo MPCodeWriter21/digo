@@ -48,6 +48,11 @@ Press `a` to apply. The popup closes and the listing or scan reloads. Press
 `u` to undo the last batch rename for the rest of the session. A partial run
 can be undone as well; entries that were never renamed are unaffected.
 
+The CLI exposes the same planner through `digo -c batch rename` and
+`digo -c batch move`. Applied CLI runs write a JSON journal under the OS state
+directory, so `digo -c batch undo` can reverse a run from a later process. See
+[CLI.md](CLI.md).
+
 ## Move
 
 Press `v` in the Explorer, Duplicates, or Temp files screen to open the Batch

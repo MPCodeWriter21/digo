@@ -1,6 +1,6 @@
 # Add a scriptable CLI that matches every TUI feature
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 78
 - TAGS: cli, planning
 

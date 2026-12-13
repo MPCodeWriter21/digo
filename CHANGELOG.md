@@ -157,6 +157,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The CLI now has golden JSON fixtures for every payload type, including
+  listings, search, info, themes, mutations, batch plans and journals, config,
+  trash, system, and version. Table rendering is tested at narrow and wide
+  widths, the delete gate has an injected terminal detector, and completion
+  generation has a smoke test. `docs/CLI.md` documents every command, flag,
+  exit code, pipeline recipe, and the additive-only `digo.cli/v1` policy.
+  Release verification now includes the six cross-platform builds.
 - Toggling `ui.mouse` in the Settings tab now applies immediately. Saving the
   setting enables or disables terminal mouse reporting and rebuilds the screen
   views without a restart, and turning mouse support off hides the clickable

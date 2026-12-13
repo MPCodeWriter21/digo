@@ -1,0 +1,12 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "config show",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "path": "/home/user/.config/digo/config.toml",
+    "exists": true,
+    "toml": "theme = \"digo-dark\"\n"
+  },
+  "errors": []
+}

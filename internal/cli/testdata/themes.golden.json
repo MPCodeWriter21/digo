@@ -1,0 +1,20 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "themes list",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "data": {
+    "themes": [
+      {
+        "name": "digo-dark",
+        "description": "Default dark palette",
+        "source": "builtin"
+      },
+      {
+        "name": "custom",
+        "source": "custom"
+      }
+    ],
+    "total": 2
+  },
+  "errors": []
+}

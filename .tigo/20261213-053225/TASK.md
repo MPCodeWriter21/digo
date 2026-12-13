@@ -1,6 +1,6 @@
 # CLI documentation, golden tests, and release hardening
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 64
 - TAGS: cli, phase6
 

@@ -31,6 +31,8 @@ type App struct {
 	active   string
 	args     []string
 	external open.Runner
+	// stdinTerminal overrides the terminal check in tests.
+	stdinTerminal func() bool
 }
 
 // Program is one independent invocation of the command tree.
@@ -100,6 +102,10 @@ func NewProgram(in io.Reader, out, errOut io.Writer) *Program {
 // SetRunner replaces the external command runner. Tests use it to observe the
 // command that would run without starting a process.
 func (p *Program) SetRunner(runner open.Runner) { p.app.external = runner }
+
+// SetStdinTerminal overrides the terminal detection. Tests use it to simulate a
+// TTY or a pipe.
+func (p *Program) SetStdinTerminal(isTerminal func() bool) { p.app.stdinTerminal = isTerminal }
 
 // Execute runs one process invocation and returns its exit code.
 func Execute(args []string, in io.Reader, out, errOut io.Writer) int {

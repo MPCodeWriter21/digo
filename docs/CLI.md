@@ -126,6 +126,21 @@ Contract:
 Scripts should inspect the payload for "not found" results; a completed scan
 with no matches exits `0`.
 
+## Compatibility
+
+`digo.cli/v1` is additive only. Within `v1` we may add fields, commands, and
+flags, and a new command may add a new `data` shape. We do not rename, retype,
+or remove an existing field. A change that does either requires
+`digo.cli/v2`.
+
+- Command names, flag names, and exit codes are stable.
+- New flags default to the previous behavior.
+- `errors` entries gain new `op` values; consumers should tolerate unknown
+  values.
+- Consumers should ignore unknown JSON fields.
+- Human tables may change layout without notice. Parse `--json` for scripts.
+
+
 ## Analysis commands
 
 All analysis commands take at most one path. Without a path they scan the
@@ -337,6 +352,29 @@ deletions that Digo did not make have no original path, so restore them with
 - `trash restore` refuses the filesystem root and an existing target unless
   `--force` is set.
 - `trash empty` needs `--yes` when stdin is not a terminal.
+
+## Pipeline recipes
+
+Paths flow between commands through `--from` and `--null`:
+
+```bash
+# Delete every duplicate copy the keep policy rejects.
+digo -c dupes . --keep oldest --json \
+  | digo -c delete --from - --yes
+
+# Copy the largest files somewhere else.
+digo -c ls . --long --sort size --json \
+  | jq -r '.data.entries[] | select(.size > 1048576) | .path' \
+  | digo -c copy --from - /backup
+
+# Names with spaces are safe with NUL-separated input.
+digo -c search cache . --json \
+  | jq -j '.data.matches[] | .path, "\u0000"' \
+  | digo -c delete --null --yes
+```
+
+`--from -` accepts the whole envelope from the previous command, or a bare JSON
+string array, or newline-separated paths. `--null` reads NUL-separated paths.
 
 ## Examples
 

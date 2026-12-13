@@ -1,0 +1,20 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "special",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "total": 1,
+    "bytes": 4096,
+    "directories": [
+      {
+        "path": "/data/.git",
+        "rel_path": ".git",
+        "kind": "git",
+        "label": "Git repository",
+        "bytes": 4096
+      }
+    ]
+  },
+  "errors": []
+}

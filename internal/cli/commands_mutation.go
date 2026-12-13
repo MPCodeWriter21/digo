@@ -118,6 +118,9 @@ func isFilesystemRoot(path string) bool {
 }
 
 func (a *App) stdinIsTerminal() bool {
+	if a.stdinTerminal != nil {
+		return a.stdinTerminal()
+	}
 	file, ok := a.in.(*os.File)
 	if !ok {
 		return false

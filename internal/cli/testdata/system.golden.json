@@ -1,0 +1,76 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "system",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "data": {
+    "sections": [
+      "host",
+      "cpu",
+      "memory"
+    ],
+    "host": {
+      "hostname": "workstation",
+      "os": "linux",
+      "kernel": "6.8",
+      "arch": "amd64",
+      "uptime": "2h",
+      "uptime_known": true
+    },
+    "cpu": {
+      "model": "Example CPU",
+      "sockets": 1,
+      "physical_cores": 8,
+      "logical_cores": 16,
+      "frequency_mhz": 3600
+    },
+    "memory": {
+      "total": 34359738368,
+      "used": 17179869184,
+      "available": 17179869184
+    },
+    "gpus": [
+      {
+        "name": "Example GPU",
+        "vendor": "Example",
+        "memory": 8589934592,
+        "driver": "1.0"
+      }
+    ],
+    "disks": [
+      {
+        "mount": "/",
+        "device": "/dev/sda1",
+        "filesystem": "ext4",
+        "total": 512000000000,
+        "free": 256000000000
+      }
+    ],
+    "networks": [
+      {
+        "name": "eth0",
+        "mac": "00:11:22:33:44:55",
+        "addresses": [
+          "192.0.2.10/24"
+        ],
+        "up": true,
+        "mtu": 1500,
+        "hardware": true
+      }
+    ],
+    "health": {
+      "temperatures": [
+        {
+          "source": "cpu",
+          "celsius": 42.5
+        }
+      ],
+      "smart": [
+        {
+          "device": "/dev/sda",
+          "health": "passed"
+        }
+      ]
+    }
+  },
+  "errors": []
+}

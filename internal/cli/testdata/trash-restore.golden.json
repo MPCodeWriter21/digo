@@ -1,0 +1,15 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "trash restore",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "restored": [
+      {
+        "name": "notes.txt",
+        "target": "/home/user/notes.txt"
+      }
+    ]
+  },
+  "errors": []
+}

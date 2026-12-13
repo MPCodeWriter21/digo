@@ -1,0 +1,29 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "tree",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "entries": [
+      {
+        "depth": 0,
+        "name": "data",
+        "path": "/data",
+        "rel_path": ".",
+        "type": "dir",
+        "directory": true
+      },
+      {
+        "depth": 1,
+        "name": "notes.txt",
+        "path": "/data/notes.txt",
+        "rel_path": "notes.txt",
+        "type": "text",
+        "directory": false,
+        "last": true
+      }
+    ],
+    "total": 2
+  },
+  "errors": []
+}

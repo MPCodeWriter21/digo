@@ -1,0 +1,21 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "search",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "root": "/data",
+  "data": {
+    "query": "TODO",
+    "mode": "content",
+    "matches": [
+      {
+        "path": "/data/main.go",
+        "rel_path": "main.go",
+        "name": "main.go",
+        "line": 3,
+        "text": "// TODO: fix"
+      }
+    ],
+    "total": 1
+  },
+  "errors": []
+}
