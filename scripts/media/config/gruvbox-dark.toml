@@ -1,0 +1,26 @@
+theme = "gruvbox-dark"
+start_screen = "explorer"
+
+[ui]
+mouse = true
+nerd_fonts = false
+show_hidden = false
+preview_enabled = true
+preview_width = 38
+preview_word_wrap = false
+preview_line_numbers = true
+preview_syntax = true
+
+[analysis]
+workers = 2
+overview_top = 8
+
+[duplicates]
+strategy = "size-samples"
+scope = "files"
+sample_bytes = 4096
+min_size = 4096
+
+[temp]
+use_builtin_patterns = true
+patterns = ["*.log"]

@@ -1,0 +1,77 @@
+# Media generation
+
+The screenshots in `docs/assets/screenshots` and the demo video are generated
+from a synthetic file tree so they stay consistent and contain no real user
+data. Nothing here ships with the binary; this directory only feeds the README.
+
+## Requirements
+
+- Go 1.27 or newer.
+- [VHS](https://github.com/charmbracelet/vhs) 2.0 or newer, with `ttyd` and
+  `ffmpeg` reachable as VHS requires.
+- `ffmpeg` and `ffprobe` on `PATH` for the video and poster frame.
+- ImageMagick 7 (`magick`) for PNG optimization and size checks.
+- On Windows: Git Bash, and permission to create a temporary `subst` drive
+  (`Q:`) so paths in the captures stay short and readable.
+
+## Layout
+
+```
+scripts/media/
+  generate.sh        build, demo tree, captures, video, verification
+  tour.srt           caption text and timings for the video
+  demo/main.go       creates the synthetic tree
+  config/*.toml      one isolated config per captured theme
+  tapes/tour.tape    the video tape
+  tapes/shots/*.tape one tape per committed screenshot
+  README.md          this file
+```
+
+## Usage
+
+```bash
+scripts/media/generate.sh           # everything
+scripts/media/generate.sh shots     # screenshots only
+scripts/media/generate.sh video     # video only
+```
+
+Outputs:
+
+- `docs/assets/screenshots/*.png` — committed, 1600x900, one per tape in
+  `tapes/shots`.
+- `tmp/media/out/digo-demo.mp4` — 30 fps H.264 with burned-in captions, kept
+  out of git; publish it as a release asset and link it from the README.
+- `tmp/media/out/digo-demo-poster.png` — first-frame poster for the video host.
+- `tmp/media/_demo/` — the synthetic tree, recreated on every run.
+
+`tmp/` is gitignored. The script stops if an expected screenshot is missing or
+is not 1600x900.
+
+## How it works
+
+1. `go build` puts the binary in `tmp/media`, and `demo/main.go` recreates the
+   tree with fixed modification times (`2026-11-30T14:05:00Z`) so the captures
+   are reproducible: duplicate groups, temp and backup files, empty files and
+   directories, mixed extensions, a synthetic project, and placeholder images.
+2. On Windows the script maps `Q:` to `tmp/media`, so the header shows
+   `Q:\_demo` instead of a long absolute path. The tree is named `_demo` so
+   the Go module walk skips it. The drive is unmapped on exit.
+3. Each tape sets `Set Theme` to the background color of the palette it
+   captures, so the terminal frame matches the theme and no foreign border
+   shows. Screenshots use `Padding 0`.
+4. `ffmpeg` burns the captions from `tour.srt` with `drawtext` into the video.
+   `subtitles`/`libass` cannot open files reliably on this Windows build, so
+   the script parses the SRT itself and emits one `drawtext` filter per cue.
+
+## Adding or changing a capture
+
+- Add a tape under `tapes/shots/`, name its `Screenshot` after the theme and
+  screen (for example `stats-nord.png`), and set `Set Theme` to that palette's
+  background.
+- Add a config in `config/` only when the capture needs non-default settings;
+  each file sets the theme name and is otherwise identical to `base.toml`.
+- Re-run `scripts/media/generate.sh shots` and review the new PNG.
+
+The tapes type Digo's keys with `Type "..."`, wait on screen text with
+`Wait+Screen`, and quit with `Type "q"`. Keep the `Hide`/`Show` wrapper so the
+command line does not appear in the capture.

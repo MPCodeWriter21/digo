@@ -1,0 +1,27 @@
+1
+00:00:00,600 --> 00:00:04,300
+Explorer: preview, directory sizes, and movement
+
+2
+00:00:04,600 --> 00:00:09,200
+Overview: one scan for duplicates, temp files, and types
+
+3
+00:00:09,600 --> 00:00:15,500
+Duplicates: every copy is grouped and selectable
+
+4
+00:00:16,000 --> 00:00:19,500
+Temp files: stale patterns, backups, empty files
+
+5
+00:00:20,000 --> 00:00:23,500
+Statistics: share of files and bytes per extension
+
+6
+00:00:24,000 --> 00:00:28,000
+Settings: every built-in theme previews live
+
+7
+00:00:28,800 --> 00:00:34,800
+The same engine runs headless with digo -c overview

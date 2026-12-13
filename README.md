@@ -14,220 +14,165 @@
 
 **Analyze and manage the files on your disk — from the terminal.**
 
-Digo is a TUI app written in Golang for analyzing and managing the files on the
-disk. It can find duplicate files, useless/temp files, show percentages of
-different types of files, apply different filters before and after analysis,
-and even function as a file explorer.
+Digo is a keyboard-first TUI written in Go that finds duplicate files, stale
+and temp files, and file-type statistics, and doubles as a fast file explorer
+with previews, batch operations, and safe trash-backed deletion.
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go)](https://go.dev)
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
 
+[Install](#install) · [Screenshots](#screenshots) · [CLI](#cli-mode) · [Docs](#documentation)
+
 </div>
 
-> **Status:** early development — the project skeleton and TUI shell are in
-> place; feature screens are being built now. See [Roadmap](#roadmap).
+## What it does
 
-## Features (v1)
+- **Explorer** — browse, sort, filter, preview, and inspect files; rename,
+  move, copy, and delete in batches with undo.
+- **Overview** — one walk of a tree that reports the biggest files, duplicate
+  groups, temp files, type breakdown, and special directories.
+- **Duplicate finder** — size and sample comparison by default; full hash or
+  full-byte comparison when you need certainty.
+- **Temp and useless files** — built-in and custom patterns, empty files and
+  directories, broken links.
+- **Statistics** — share of files and bytes per extension, per directory or for
+  the whole tree.
+- **Safe deletion** — the system trash by default; permanent deletion only
+  behind explicit confirmation.
 
-- **File explorer** — browse, sort, and inspect the filesystem inside your
-  terminal, measure directory sizes, filter and search names or contents,
-  refresh automatically when the directory changes, jump to paths, copy paths,
-  reveal entries in the OS file manager, and launch duplicate or temp-file
-  analyses on any directory.
-- **Duplicate finder** — composable AND/OR rules built from size,
-  first/last-KB samples (default), full hash, full-bytes comparison,
-  exact-name, and media-title clauses (normalized, optional fuzzy) for the
-  same video or audio at different qualities or encodings. It can compare
-  whole directory trees as well as single files, and an in-app editor builds,
-  previews, saves, and runs rule sets. A minimum file size skips tiny files
-  before they are scanned.
-- **Temp/useless file finder** — built-in and custom patterns, empty files
-  and directories, broken symlinks.
-- **Terminal sessions** — press `t` in the Explorer to run a real shell in
-  the focused directory with a pty and terminal emulator. Sessions float or
-  split below/right, multiply, switch from a session list, minimize into a
-  footer dock that keeps them running, and close every process on exit. See
-  [docs/TERMINAL.md](docs/TERMINAL.md).
-- **Mouse support** — click tabs and rows, double click to open or inspect,
-  wheel to scroll, right click to go up. Set `ui.mouse = false` to restore
-  keyboard-only control.
-- **File-type statistics** — percentage breakdowns by count and size, with
-  whole-tree and current-directory scopes.
-- **Overview** — one scan for totals, top file types, largest files,
-  duplicate waste, temp items, special directories, and errors, with section
-  links into the detail tabs.
-- **Filters** — include/exclude rules by glob, extension, size, and age,
-  applied before *and* after analysis.
-- **Batch rename and move** — regex or literal rename transforms, prefix and
-  suffix rules, sequential numbering, ordered move rules with destination
-  templates, previews, collision policies, and session undo.
-- **File operations** — create folders and files, rename in place, copy, cut,
-  and paste with collision policies, range selection, directory history, and
-  editing in `$VISUAL` or `$EDITOR`.
-- **Settings screen** — edit theme, start screen, scan depth and workers,
-  duplicate and media options, temp patterns, filters, and trash behaviour.
-  Saves validate first and write to the loaded TOML file. `E` opens that file in
-  `$VISUAL`/`$EDITOR` and applies the result without a restart.
-- **Configurable keymap** — rebind the global router and every screen action
-  from `[keys]` TOML tables. Startup rejects invalid names and conflicts, and
-  the help popup shows the effective keys.
-- **Named themes** — 13 built-in palettes (Digo dark/light, Catppuccin,
-  Dracula, Nord, Gruvbox, Solarized, Tokyo Night, One Dark, Monokai) with a
-  scrollable live-preview picker and custom palette files.
-- **File info panel** — metadata, MIME and format sniffing, archive and
-  executable detection, image dimensions, audio tags, video details, and
-  on-demand SHA-256, with asynchronous probes.
-- **Hardware inventory** — host, CPU, memory, GPUs, disks and volumes, and
-  network interfaces, with temperatures and SMART health when the OS exposes
-  them without extra privileges.
-- **Safe deletion** — files go to the OS trash (Recycle Bin on Windows,
-  Finder trash on macOS, freedesktop trash on Linux); permanent deletion is
-  opt-in and always confirmed.
+Everything is keyboard driven, with a configurable keymap and eleven built-in
+themes (plus your own).
 
-## Installation
+## Screenshots
 
-**With Go (1.27+):**
+Explorer with the preview panel, directory sizes, and type-aware icons:
+
+![Explorer, digo-dark theme](docs/assets/screenshots/explorer-digo-dark.png)
+
+One scan, every answer — file types, largest files, duplicates, temp files, and
+special directories:
+
+![Overview, catppuccin-mocha theme](docs/assets/screenshots/overview-catppuccin-mocha.png)
+
+Duplicate groups with every copy listed and selectable:
+
+![Duplicate finder, dracula theme](docs/assets/screenshots/duplicates-dracula.png)
+
+| Temp files | Statistics |
+| --- | --- |
+| ![Temp files, gruvbox-dark theme](docs/assets/screenshots/temp-gruvbox-dark.png) | ![Statistics, nord theme](docs/assets/screenshots/statistics-nord.png) |
+
+Live theme switching from Settings:
+
+![Theme picker, digo-light theme](docs/assets/screenshots/settings-theme-picker.png)
+
+| System inventory | File info |
+| --- | --- |
+| ![System, solarized-dark theme](docs/assets/screenshots/system-solarized-dark.png) | ![File info, tokyo-night theme](docs/assets/screenshots/file-info-tokyo-night.png) |
+
+The light palette, for bright terminals:
+
+![Explorer, digo-light theme](docs/assets/screenshots/explorer-digo-light.png)
+
+## Install
+
+**From source** (Go 1.27 or newer):
 
 ```bash
 go install github.com/MPCodeWriter21/digo-tui/cmd/digo@latest
 ```
 
-**From source:**
+**From a release**: download the archive for your OS and architecture from the
+[releases page](https://github.com/MPCodeWriter21/digo-tui/releases), unpack
+it, and put `digo` on your `PATH`.
+
+Then run it:
 
 ```bash
-git clone https://github.com/MPCodeWriter21/digo-tui
-cd digo-tui
-make build   # or: go build -o digo ./cmd/digo
+digo            # opens the current directory
+digo ~/Downloads
 ```
 
-**Prebuilt binaries:** download an archive with checksums from
-[Releases](https://github.com/MPCodeWriter21/digo-tui/releases) — Linux, macOS,
-and Windows on amd64 and arm64.
+## CLI mode
 
-## Usage
-
-```
-digo [path]              # open the Digo TUI at <path> (default: current directory)
-digo --config <file>     # use a specific TOML config file
-digo --version           # print the build stamp
-
-digo -c <command>        # run one scriptable command
-digo -c <command> --json # print the versioned JSON envelope
-```
-
-### Scriptable CLI
-
-Every headless feature is available behind `-c` / `--cli`. Human output is an
-aligned table; `--json` emits the stable `digo.cli/v1` envelope. Paths can come
-from arguments, `--from FILE|-`, or NUL-separated stdin with `--null`.
+Every headless feature is scriptable. Tables are the default; `--json` emits
+the stable `digo.cli/v1` envelope.
 
 ```bash
-digo -c overview . --json
-digo -c dupes . --min-size 1MiB --keep oldest
-digo -c dupes . --keep oldest --apply --dry-run
-digo -c ls . --long --sort size
-digo -c search TODO . --content
-digo -c delete tmp/cache --yes
-digo -c batch rename *.txt --prefix "draft-" --apply
-digo -c batch undo
-digo -c config set analysis.workers 4
-digo -c trash list
-digo -c completion bash > digo-completion.bash
+digo -c overview ~/Downloads             # totals, types, largest files
+digo -c dupes ~/Downloads --json         # machine-readable duplicate groups
+digo -c temp ~/Downloads --pattern '*.log'
+digo -c stats ~/Downloads --sort size
+digo -c delete ~/Downloads/old.iso --dry-run
 ```
 
-Mutations are plan-first: `copy`, `move`, `rename`, `batch rename`, and
-`batch move` refuse existing destinations unless `--force` is set, and batch
-commands change nothing without `--apply`. Delete uses the OS trash by default;
-permanent deletion needs `--permanent --yes`. A non-TTY trash delete needs
-`--yes`. See [docs/CLI.md](docs/CLI.md) for every command, flag, exit code, and
-JSON payload.
+Mutations are plan-first: `--dry-run` prints the plan and touches nothing, and
+deleting moves files to the trash unless you pass `--permanent --yes`. See
+[docs/CLI.md](docs/CLI.md) for every command and the JSON schema.
 
-### Keys
+## Keys
 
 | Key | Action |
 | --- | --- |
+| `j` / `k` | move |
+| `enter` / `l` | open or enter |
+| `h` | go to the parent directory |
+| `space` | select |
+| `d` | delete selection |
 | `tab` / `shift+tab` | next / previous screen |
 | `1`–`7` | jump to a screen |
-| `?` / `esc` | open / close the floating help popup |
+| `?` | help |
 | `q` / `ctrl+c` | quit |
 
-Feature screens add vim-style movement: `j` / `k` and the arrow keys move,
-`enter` opens or confirms, and `h` / `l` go back or forward. The help popup
-shows the shortcuts for the active tab. See
-[docs/KEYBINDINGS.md](docs/KEYBINDINGS.md) for the full per-tab list.
+Every action is configurable. See [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
-### Configuration
+## Configuration
 
-Digo looks for `--config`, then `.digo.toml` in the start directory, then the
-user config directory. The schema, defaults, and precedence are documented in
-[docs/CONFIGURATION.md](docs/CONFIGURATION.md). Theme names and custom palette
-files are documented in [docs/THEMES.md](docs/THEMES.md).
+Digo reads `--config`, then `.digo.toml` in the start directory, then the user
+config directory. Settings are editable in the Settings tab too.
 
 ```toml
-start_screen = "explorer"
+theme = "catppuccin-mocha"
+start_screen = "overview"
 
 [duplicates]
-strategy = "size-samples"
-scope = "files"
-sample_bytes = 4096
+strategy = "size-samples"   # or "hash", "bytes", "name"
 min_size = 4096
-fuzzy_threshold = 0.85
-
-[filters]
-case_insensitive = false
 
 [[filters.excludes]]
 extensions = ["tmp"]
 ```
 
-## Roadmap
+The full schema, defaults, and precedence live in
+[docs/CONFIGURATION.md](docs/CONFIGURATION.md); themes in
+[docs/THEMES.md](docs/THEMES.md).
 
-- [x] Project skeleton, build tooling, lint setup
-- [x] TUI shell — screens, theme, keybindings
-- [x] File explorer
-- [x] Analysis engine (walker + filters)
-- [x] Duplicate finder with configurable strategies
-- [x] Composable AND/OR duplicate rules with an in-app editor
-- [x] Whole-directory duplicate detection with one-key copy selection
-- [x] Media-title duplicate matching (normalized + optional fuzzy)
-- [x] Temp/useless-file finder
-- [x] Special-directory recognition (git, venvs, editor and browser profiles)
-- [x] Nerd font icons with a config toggle
-- [x] File-type percentages
-- [x] One-shot overview across every analyzer
-- [x] Config file (TOML) + settings screen
-- [x] Batch rename and move with pattern rules
-- [x] Deep file info panel
-- [x] Full hardware inventory screen
-- [x] User-configurable keymap per screen
-- [x] Named themes with a live-preview picker and custom palettes
-- [x] Trash-safe deletion on all platforms
-- [x] Embedded terminal sessions with pty, docking, and scrollback
-- [ ] v1.0.0 release binaries (GoReleaser)
+## Documentation
 
-Tasks are tracked with [Tigo](https://github.com/MPCodeWriter21/tigo) in
-`.tigo/` — run `tigo -c list` to see the current work items.
+| Doc | Contents |
+| --- | --- |
+| [Overview](docs/OVERVIEW.md) | what each screen does |
+| [CLI](docs/CLI.md) | headless commands, JSON envelope |
+| [Configuration](docs/CONFIGURATION.md) | config schema and defaults |
+| [Keybindings](docs/KEYBINDINGS.md) | every action and key rule |
+| [Themes](docs/THEMES.md) | built-in palettes and custom themes |
+| [Deletion](docs/DELETION.md) | trash backends and safety model |
+| [Terminal](docs/TERMINAL.md) | embedded shell sessions |
+| [Architecture](docs/ARCHITECTURE.md) | package layout and data flow |
 
 ## Development
 
 ```bash
-make build   # build ./digo
-make test    # go test -count=1 ./...
-make fmt     # gofmt -w .
-make vet     # go vet ./...
-make lint    # golangci-lint run
-make ci      # format check, vet, test, build
+make build     # build the binary
+make test      # go test ./...
+make fmt       # gofmt
+make lint      # golangci-lint
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the package layout and the
-screen router, and [docs/RELEASE.md](docs/RELEASE.md) for the release steps.
-
-## Contributing
-
-Issues and pull requests are welcome. Please follow Conventional Commits and
-keep changes one logical commit each.
+The README screenshots and the demo video are generated from the synthetic
+tree in `scripts/media`; see `scripts/media/README.md` to regenerate them.
 
 ## License
 
-[Distributed under the GPL-3.0 License.](LICENSE)
+[GPL-3.0](LICENSE).

@@ -157,6 +157,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The README is rewritten around what the app does: a short pitch, nine
+  committed screenshots at `docs/assets/screenshots` covering every tab in
+  different themes, a CLI example, the default key table, and links to the
+  docs. The demo media is reproducible from `scripts/media`, which builds the
+  binary, generates a synthetic tree with fixed timestamps, renders the VHS
+  tapes, burns captions from `tour.srt` into a 1600x900 MP4, and verifies every
+  output.
 - `docs/THEMES.md` now documents every palette field, what each color paints,
   the custom directory resolution, validation, replacement and load timing, and
   the limits of the theming surface. `docs/KEYBINDINGS.md` now lists every
