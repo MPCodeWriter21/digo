@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Every modal section now has a pointer path out. The minimum-size editor,
+  batch rename and move dialogs, delete confirmation, and text prompts draw
+  confirm and cancel buttons. The rule editor selects a clause on a click,
+  opens its parameter on a double click, and exposes add, group, remove, type,
+  `AND`/`OR`, parameter, save and scan, reset, and cancel as buttons. The
+  Settings footer saves, reverts, or loads defaults with a click.
 - With nerd fonts enabled, every action row draws one icon per button instead
   of the `[back]`- and `[scan]`-style labels. Icons are padded by two spaces
   rather than brackets, every icon button keeps the same five-cell width, and

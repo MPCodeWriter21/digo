@@ -19,6 +19,17 @@ func (s SettingsScreen) HandleMouse(styles theme.Styles, width, height int, even
 	if state.editing || state.filtering {
 		return s, nil
 	}
+	if id, ok := actionBarHitView(styles, settingsActions(state.changedCount()), s.View(styles, width, height), event); ok {
+		switch id {
+		case "save":
+			return s, s.saveForm()
+		case "revert":
+			return s.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		case "defaults":
+			return s.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+		}
+		return s, nil
+	}
 	entries, top, visible, _ := state.layout(height)
 	if event.Wheel != 0 {
 		state.cursor = clampMouseIndex(state.cursor+event.Wheel*mouseWheelStep(height), len(entries))

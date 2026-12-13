@@ -12,6 +12,7 @@ import (
 
 	"github.com/MPCodeWriter21/digo-tui/internal/explorer"
 	"github.com/MPCodeWriter21/digo-tui/internal/icons"
+	"github.com/MPCodeWriter21/digo-tui/internal/trash"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
 )
 
@@ -516,5 +517,147 @@ func TestNerdIconChipsDrawAndClick(t *testing.T) {
 	}
 	if stats.state.cancel != nil {
 		stats.state.cancel()
+	}
+}
+
+// viewTextPoint returns the first cell of label in the plain view.
+func viewTextPoint(view, label string) (int, int, bool) {
+	lines := strings.Split(ansi.Strip(view), "\n")
+	for y, line := range lines {
+		if x := strings.Index(line, label); x >= 0 {
+			return x, y, true
+		}
+	}
+	return 0, 0, false
+}
+
+func TestMinSizeDialogMouseButtons(t *testing.T) {
+	screen := NewDuplicates(DuplicateOptions{Root: t.TempDir()})
+	screen, _ = screen.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'m'}})
+	finder := screen.(DuplicateFinder)
+	if finder.state.minDialog == nil {
+		t.Fatal("m did not open the minimum-size dialog")
+	}
+
+	view := finder.View(testStyles(), 100, 20)
+	x, y, ok := viewTextPoint(view, "[cancel]")
+	if !ok {
+		t.Fatalf("cancel button missing:\n%s", ansi.Strip(view))
+	}
+	next, _ := finder.HandleMouse(testStyles(), 100, 20, MouseEvent{X: x, Y: y, Button: MouseButtonLeft})
+	finder = next.(DuplicateFinder)
+	if finder.state.minDialog != nil {
+		t.Fatal("cancel button did not close the dialog")
+	}
+
+	screen, _ = finder.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'m'}})
+	finder = screen.(DuplicateFinder)
+	view = finder.View(testStyles(), 100, 20)
+	x, y, ok = viewTextPoint(view, "[apply]")
+	if !ok {
+		t.Fatalf("apply button missing:\n%s", ansi.Strip(view))
+	}
+	next, _ = finder.HandleMouse(testStyles(), 100, 20, MouseEvent{X: x, Y: y, Button: MouseButtonLeft})
+	finder = next.(DuplicateFinder)
+	if finder.state.minDialog != nil {
+		t.Fatal("apply button did not close the dialog")
+	}
+}
+
+func TestRulesEditorMouseRowsAndButtons(t *testing.T) {
+	screen := NewDuplicates(DuplicateOptions{Root: t.TempDir()})
+	screen, _ = screen.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'R'}})
+	finder := screen.(DuplicateFinder)
+	if finder.state.rules == nil {
+		t.Fatal("R did not open the rule editor")
+	}
+
+	before := len(finder.state.rules.positions())
+	view := finder.View(testStyles(), 100, 24)
+	x, y, ok := viewTextPoint(view, "[add clause]")
+	if !ok {
+		t.Fatalf("add button missing:\n%s", ansi.Strip(view))
+	}
+	next, _ := finder.HandleMouse(testStyles(), 100, 24, MouseEvent{X: x, Y: y, Button: MouseButtonLeft})
+	finder = next.(DuplicateFinder)
+	if got := len(finder.state.rules.positions()); got != before+1 {
+		t.Fatalf("add clause left %d rows, want %d", got, before+1)
+	}
+
+	// The clause rows sit directly under the action bar.
+	next, _ = finder.HandleMouse(testStyles(), 100, 24, MouseEvent{
+		X: 2, Y: rulesHeaderRows + 1, Button: MouseButtonLeft,
+	})
+	finder = next.(DuplicateFinder)
+	if finder.state.rules.cursor != 1 {
+		t.Fatalf("row click cursor = %d, want 1", finder.state.rules.cursor)
+	}
+	next, _ = finder.HandleMouse(testStyles(), 100, 24, MouseEvent{
+		X: 2, Y: rulesHeaderRows + 1, Button: MouseButtonLeft, Double: true,
+	})
+	finder = next.(DuplicateFinder)
+	if finder.state.rules.edit == nil {
+		t.Fatal("double click did not open the parameter editor")
+	}
+
+	view = finder.View(testStyles(), 100, 24)
+	x, y, ok = viewTextPoint(view, "[add group]")
+	if !ok {
+		t.Fatalf("group button missing:\n%s", ansi.Strip(view))
+	}
+	next, _ = finder.HandleMouse(testStyles(), 100, 24, MouseEvent{X: x, Y: y, Motion: true})
+	finder = next.(DuplicateFinder)
+	if finder.state.rules.hoverAction != "group" {
+		t.Fatalf("hover action = %q, want group", finder.state.rules.hoverAction)
+	}
+
+	view = finder.View(testStyles(), 100, 24)
+	x, y, ok = viewTextPoint(view, "[cancel]")
+	if !ok {
+		t.Fatalf("cancel button missing:\n%s", ansi.Strip(view))
+	}
+	next, _ = finder.HandleMouse(testStyles(), 100, 24, MouseEvent{X: x, Y: y, Button: MouseButtonLeft})
+	finder = next.(DuplicateFinder)
+	if finder.state.rules != nil {
+		t.Fatal("cancel button did not close the rule editor")
+	}
+}
+
+func TestDeleteDialogMouseCancel(t *testing.T) {
+	root := t.TempDir()
+	writeExplorerFile(t, filepath.Join(root, "a.txt"), "alpha")
+	screen := NewExplorer(ExplorerOptions{Root: root, Mouse: true}).(FileExplorer)
+	screen.state.dialog = &deleteDialog{
+		mode:    trash.ModeTrash,
+		targets: []deleteTarget{{Path: filepath.Join(root, "a.txt")}},
+	}
+	view := screen.View(testStyles(), 100, 24)
+	x, y, ok := viewTextPoint(view, "[cancel]")
+	if !ok {
+		t.Fatalf("cancel button missing:\n%s", ansi.Strip(view))
+	}
+	next, _ := screen.HandleMouse(testStyles(), 100, 24, MouseEvent{X: x, Y: y, Button: MouseButtonLeft})
+	screen = next.(FileExplorer)
+	if screen.state.dialog != nil {
+		t.Fatal("cancel button did not close the delete dialog")
+	}
+}
+
+func TestSettingsSaveButton(t *testing.T) {
+	screen, saved := settingsScreen(t)
+	view := screen.View(testStyles(), 100, 30)
+	x, y, ok := viewTextPoint(view, "[save]")
+	if !ok {
+		t.Fatalf("save button missing:\n%s", ansi.Strip(view))
+	}
+	next, command := screen.HandleMouse(testStyles(), 100, 30, MouseEvent{X: x, Y: y, Button: MouseButtonLeft})
+	if command == nil {
+		t.Fatal("save button returned no command")
+	}
+	if len(*saved) != 1 {
+		t.Fatalf("saved %d configurations, want 1", len(*saved))
+	}
+	if _, ok := next.(SettingsScreen); !ok {
+		t.Fatalf("save returned %T", next)
 	}
 }

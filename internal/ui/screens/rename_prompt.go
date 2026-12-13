@@ -37,6 +37,12 @@ const (
 	renameActionApplied
 )
 
+// renameDialogActions are the clickable footer buttons.
+var renameDialogActions = []Action{
+	{ID: "apply", Label: "[apply]"},
+	{ID: "cancel", Label: "[cancel]"},
+}
+
 type renameDialog struct {
 	root  string
 	paths []string
@@ -469,8 +475,10 @@ func (d *renameDialog) view(styles theme.Styles, width, height int) string {
 	}
 	hints := "enter edit/cycle  space toggle  left/right adjust  a apply  esc cancel"
 	lines = append(lines, "", styles.Muted.Render(truncatePlain(hints, textWidth)))
-	if len(lines) > maxInt(1, height-2) {
-		lines = lines[:maxInt(1, height-2)]
+	if len(lines) > maxInt(1, height-4) {
+		lines = lines[:maxInt(1, height-4)]
 	}
+	bar, _ := renderActionBar(styles, renameDialogActions, textWidth, "")
+	lines = append(lines, "", bar)
 	return styles.Popup.Width(boxWidth).Render(strings.Join(lines, "\n"))
 }

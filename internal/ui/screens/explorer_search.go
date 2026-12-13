@@ -501,6 +501,12 @@ func searchResultLabel(root string, match search.Match) string {
 	return label
 }
 
+// promptActions are the clickable footer buttons of the text prompt.
+var promptActions = []Action{
+	{ID: "apply", Label: "[apply]"},
+	{ID: "cancel", Label: "[cancel]"},
+}
+
 // renderPrompt draws the text prompt as a centered popup.
 func (e FileExplorer) renderPrompt(styles theme.Styles, width int) string {
 	state := e.state
@@ -550,5 +556,7 @@ func (e FileExplorer) renderPrompt(styles theme.Styles, width int) string {
 		lines = append(lines, "", styles.Warning.Render(truncatePlain(prompt.notice, available)))
 	}
 	lines = append(lines, "", styles.Muted.Render(truncatePlain(hint, available)))
+	bar, _ := renderActionBar(styles, promptActions, available, "")
+	lines = append(lines, "", bar)
 	return styles.Popup.Render(strings.Join(lines, "\n"))
 }

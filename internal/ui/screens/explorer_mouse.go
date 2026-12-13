@@ -59,24 +59,65 @@ func (e FileExplorer) handleMouse(styles theme.Styles, width, height int, event 
 		return e.handleMenuMouse(styles, width, height, event)
 	}
 	if state.dialog != nil {
+		box := state.dialog.view(styles, width, height)
+		if id, ok := actionBarHitBox(styles, state.dialog.actions(), box, width, height, event); ok {
+			switch id {
+			case "confirm":
+				if state.dialog.handleKey(tea.KeyMsg{Type: tea.KeyEnter}) == deleteActionConfirm {
+					return e.confirmDelete()
+				}
+			case "permanent":
+				state.dialog.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+			case "cancel":
+				state.dialog = nil
+				state.status = "Deletion cancelled."
+			}
+			return e, nil
+		}
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(state.dialog.view(styles, width, height), width, height, event) {
+			mouseOutside(box, width, height, event) {
 			state.dialog = nil
 			state.status = "Deletion cancelled."
 		}
 		return e, nil
 	}
 	if state.rename != nil {
+		box := state.rename.view(styles, width, height)
+		if id, ok := actionBarHitBox(styles, renameDialogActions, box, width, height, event); ok {
+			switch id {
+			case "apply":
+				if state.rename.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}}) == renameActionApplied {
+					return e.finishRename()
+				}
+			case "cancel":
+				state.rename = nil
+				state.status = "Batch rename cancelled."
+			}
+			return e, nil
+		}
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(state.rename.view(styles, width, height), width, height, event) {
+			mouseOutside(box, width, height, event) {
 			state.rename = nil
 			state.status = "Batch rename cancelled."
 		}
 		return e, nil
 	}
 	if state.moveBox != nil {
+		box := state.moveBox.view(styles, width, height)
+		if id, ok := actionBarHitBox(styles, moveDialogActions, box, width, height, event); ok {
+			switch id {
+			case "move":
+				if state.moveBox.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'m'}}) == renameActionApplied {
+					return e.finishMove()
+				}
+			case "cancel":
+				state.moveBox = nil
+				state.status = "Batch move cancelled."
+			}
+			return e, nil
+		}
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(state.moveBox.view(styles, width, height), width, height, event) {
+			mouseOutside(box, width, height, event) {
 			state.moveBox = nil
 			state.status = "Batch move cancelled."
 		}
@@ -252,10 +293,20 @@ func (e FileExplorer) handlePasteMouse(styles theme.Styles, width, height int, e
 
 func (e FileExplorer) handlePromptMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
 	state := e.state
+	box := e.renderPrompt(styles, width)
+	if id, ok := actionBarHitBox(styles, promptActions, box, width, height, event); ok {
+		switch id {
+		case "apply":
+			return e.handlePromptKey(tea.KeyMsg{Type: tea.KeyEnter})
+		case "cancel":
+			return e.handlePromptKey(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+		return e, nil
+	}
 	if event.Wheel != 0 || event.Button != MouseButtonLeft {
 		return e, nil
 	}
-	if mouseOutside(e.renderPrompt(styles, width), width, height, event) {
+	if mouseOutside(box, width, height, event) {
 		state.search.prompt = promptNone
 		state.search.input = ""
 		state.search.notice = ""

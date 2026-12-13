@@ -454,7 +454,7 @@ func TestSettingsMarksUnsavedChanges(t *testing.T) {
 	if !strings.Contains(view, "•") {
 		t.Fatalf("changed field is not marked:\n%s", view)
 	}
-	if !strings.Contains(view, "s save (1)") {
+	if !strings.Contains(view, "[save (1)]") {
 		t.Fatalf("footer does not count the change:\n%s", view)
 	}
 	screen.state.form = screen.state.original

@@ -43,6 +43,53 @@ type ruleEditor struct {
 	// clause leaves its parameter at zero.
 	sampleSize     int64
 	fuzzyThreshold float64
+	// hoverAction names the action chip under the pointer.
+	hoverAction string
+}
+
+// rulesHeaderRows is the number of rows above the clause list: the title, the
+// two explanation lines, a blank line, and the two action bars.
+const rulesHeaderRows = 6
+
+// rulesEditActions are the clause-editing buttons above the clause list.
+var rulesEditActions = []Action{
+	{ID: "add", Label: "[add clause]"},
+	{ID: "group", Label: "[add group]"},
+	{ID: "remove", Label: "[remove]"},
+	{ID: "type", Label: "[type]"},
+	{ID: "operator", Label: "[and/or]"},
+	{ID: "param", Label: "[parameter]"},
+}
+
+// rulesCloseActions are the save and exit buttons above the clause list.
+var rulesCloseActions = []Action{
+	{ID: "save", Label: "[save & scan]"},
+	{ID: "reset", Label: "[reset]"},
+	{ID: "cancel", Label: "[cancel]"},
+}
+
+// rulesListLayout returns the first visible clause and how many rows fit. It
+// keeps rendering and pointer hit-testing on the same geometry.
+func rulesListLayout(editor *ruleEditor, height int) (start, listHeight int) {
+	reserve := 3
+	if editor.edit != nil {
+		reserve = 6
+	}
+	listHeight = height - rulesHeaderRows - reserve
+	if listHeight < 1 {
+		listHeight = 1
+	}
+	positions := editor.positions()
+	if editor.cursor >= listHeight {
+		start = editor.cursor - listHeight + 1
+	}
+	if start > len(positions)-listHeight {
+		start = len(positions) - listHeight
+	}
+	if start < 0 {
+		start = 0
+	}
+	return start, listHeight
 }
 
 func newRuleEditor(options DuplicateOptions) *ruleEditor {
@@ -298,6 +345,28 @@ func (e *ruleEditor) defaultSampleSize() int64 { return e.sampleSize }
 
 func (e *ruleEditor) defaultFuzzyThreshold() float64 { return e.fuzzyThreshold }
 
+// saveRulesAndScan validates the draft, persists it when a save hook exists,
+// closes the editor, and starts the scan.
+func (d DuplicateFinder) saveRulesAndScan() (Screen, tea.Cmd, bool) {
+	state := d.state
+	editor := state.rules
+	rules := editor.rules()
+	if err := rules.Validate(); err != nil {
+		editor.notice = err.Error()
+		return d, nil, false
+	}
+	if state.options.SaveRules != nil {
+		if err := state.options.SaveRules(rules); err != nil {
+			editor.notice = "Could not save the configuration: " + err.Error()
+			return d, nil, false
+		}
+	}
+	state.options.Rules = rules
+	state.rules = nil
+	state.status = "Rules: " + rules.String() + ". Starting the scan."
+	return d, d.startScan(), true
+}
+
 // handleRulesKey routes a key to the editor. It returns the edited rules and
 // whether the editor asked to save and scan.
 func (d DuplicateFinder) handleRulesKey(key tea.KeyMsg) (Screen, tea.Cmd, bool) {
@@ -317,21 +386,8 @@ func (d DuplicateFinder) handleRulesKey(key tea.KeyMsg) (Screen, tea.Cmd, bool) 
 		state.status = "Duplicate rules unchanged."
 		return d, nil, false
 	case "s":
-		rules := editor.rules()
-		if err := rules.Validate(); err != nil {
-			editor.notice = err.Error()
-			return d, nil, false
-		}
-		if state.options.SaveRules != nil {
-			if err := state.options.SaveRules(rules); err != nil {
-				editor.notice = "Could not save the configuration: " + err.Error()
-				return d, nil, false
-			}
-		}
-		state.options.Rules = rules
-		state.rules = nil
-		state.status = "Rules: " + rules.String() + ". Starting the scan."
-		return d, d.startScan(), true
+		screen, command, _ := d.saveRulesAndScan()
+		return screen, command, true
 	case "j", "down":
 		editor.move(1)
 	case "k", "up":
@@ -452,22 +508,12 @@ func (d DuplicateFinder) renderRulesEditor(styles theme.Styles, width, height in
 		styles.Muted.Render(truncatePlain("Preview: "+editor.rules().String(), width)),
 		"",
 	}
+	bar, _ := renderActionBar(styles, rulesEditActions, width, editor.hoverAction)
+	closing, _ := renderActionBar(styles, rulesCloseActions, width, editor.hoverAction)
+	lines = append(lines, bar, closing)
 
-	listHeight := height - len(lines) - 3
-	if listHeight < 1 {
-		listHeight = 1
-	}
 	rows := editor.rows()
-	start := 0
-	if editor.cursor >= listHeight {
-		start = editor.cursor - listHeight + 1
-	}
-	if start > len(rows)-listHeight {
-		start = len(rows) - listHeight
-	}
-	if start < 0 {
-		start = 0
-	}
+	start, listHeight := rulesListLayout(editor, height)
 	end := start + listHeight
 	if end > len(rows) {
 		end = len(rows)

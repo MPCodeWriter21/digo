@@ -21,6 +21,12 @@ const (
 	moveFieldCount
 )
 
+// moveDialogActions are the clickable footer buttons.
+var moveDialogActions = []Action{
+	{ID: "move", Label: "[move]"},
+	{ID: "cancel", Label: "[cancel]"},
+}
+
 type moveDialog struct {
 	root  string
 	paths []string
@@ -439,8 +445,10 @@ func (d *moveDialog) view(styles theme.Styles, width, height int) string {
 	}
 	hints := "enter edit  ←/→ field  a add  x remove  [ ] reorder  p policy  m move  esc cancel"
 	lines = append(lines, "", styles.Muted.Render(truncatePlain(hints, textWidth)))
-	if len(lines) > maxInt(1, height-2) {
-		lines = lines[:maxInt(1, height-2)]
+	if len(lines) > maxInt(1, height-4) {
+		lines = lines[:maxInt(1, height-4)]
 	}
+	bar, _ := renderActionBar(styles, moveDialogActions, textWidth, "")
+	lines = append(lines, "", bar)
 	return styles.Popup.Width(boxWidth).Render(strings.Join(lines, "\n"))
 }

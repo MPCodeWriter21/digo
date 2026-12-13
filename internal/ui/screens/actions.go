@@ -4,7 +4,9 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
+	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
 
@@ -85,5 +87,53 @@ func actionBarHover(styles theme.Styles, actions []Action, width, x, y, row int,
 	}
 	_, spans := renderActionBar(styles, actions, width, "")
 	id, _ := actionAt(spans, x)
+	return id
+}
+
+// actionBarHitAt maps a click to a chip in a rendered bar. box is the rendered
+// popup or view, and left/top place its first cell. The bar is located by its
+// exact plain text, so border, padding, and centering offsets cannot drift.
+func actionBarHitAt(styles theme.Styles, actions []Action, box string, left, top, x, y int) (string, bool) {
+	bar, spans := renderActionBar(styles, actions, 0, "")
+	target := ansi.Strip(bar)
+	if target == "" {
+		return "", false
+	}
+	lines := strings.Split(ansi.Strip(box), "\n")
+	row := y - top
+	if row < 0 || row >= len(lines) {
+		return "", false
+	}
+	column := strings.Index(lines[row], target)
+	if column < 0 {
+		return "", false
+	}
+	return actionAt(spans, x-left-column)
+}
+
+// actionBarHitView maps a click on a full-screen view, which starts at the
+// top-left cell of the terminal.
+func actionBarHitView(styles theme.Styles, actions []Action, box string, event MouseEvent) (string, bool) {
+	if event.Wheel != 0 || event.Button != MouseButtonLeft {
+		return "", false
+	}
+	return actionBarHitAt(styles, actions, box, 0, 0, event.X, event.Y)
+}
+
+// actionBarHitBox maps a click on a centered popup.
+func actionBarHitBox(styles theme.Styles, actions []Action, box string, width, height int, event MouseEvent) (string, bool) {
+	if event.Wheel != 0 || event.Button != MouseButtonLeft {
+		return "", false
+	}
+	bounds := overlay.Bounds(box, width, height)
+	return actionBarHitAt(styles, actions, box, bounds.Left, bounds.Top, event.X, event.Y)
+}
+
+// actionBarHoverView resolves a motion event on a full-screen action bar.
+func actionBarHoverView(styles theme.Styles, actions []Action, box string, event MouseEvent) string {
+	if !event.Motion {
+		return ""
+	}
+	id, _ := actionBarHitAt(styles, actions, box, 0, 0, event.X, event.Y)
 	return id
 }

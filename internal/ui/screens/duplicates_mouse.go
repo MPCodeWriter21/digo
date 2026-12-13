@@ -16,41 +16,85 @@ func (d DuplicateFinder) HandleMouse(styles theme.Styles, width, height int, eve
 			state.menu.hover(styles, width, height, event)
 			return d, nil
 		}
+		if state.rules != nil {
+			next, _ := d.handleRulesMouse(styles, width, height, event)
+			return next, nil
+		}
+		if state.minDialog != nil {
+			next, _ := d.handleMinSizeMouse(styles, width, height, event)
+			return next, nil
+		}
 		return d.handleHover(styles, width, height, event), nil
 	}
 	if state.menu != nil {
 		return d.handleMenuMouse(styles, width, height, event)
 	}
 	if state.rules != nil {
-		return d, nil
+		return d.handleRulesMouse(styles, width, height, event)
 	}
 	if state.minDialog != nil {
-		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(d.renderMinSizeDialog(styles, width, height), width, height, event) {
-			state.minDialog = nil
-			state.status = "Minimum size unchanged."
-		}
-		return d, nil
+		return d.handleMinSizeMouse(styles, width, height, event)
 	}
 	if state.dialog != nil {
+		box := state.dialog.view(styles, width, height)
+		if id, ok := actionBarHitBox(styles, state.dialog.actions(), box, width, height, event); ok {
+			switch id {
+			case "confirm":
+				return d.handleDialogKey(tea.KeyMsg{Type: tea.KeyEnter})
+			case "permanent":
+				state.dialog.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+			case "cancel":
+				state.dialog = nil
+				state.status = "Deletion cancelled."
+			}
+			return d, nil
+		}
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(state.dialog.view(styles, width, height), width, height, event) {
+			mouseOutside(box, width, height, event) {
 			state.dialog = nil
 			state.status = "Deletion cancelled."
 		}
 		return d, nil
 	}
 	if state.rename != nil {
+		box := state.rename.view(styles, width, height)
+		if id, ok := actionBarHitBox(styles, renameDialogActions, box, width, height, event); ok {
+			switch id {
+			case "apply":
+				switch state.rename.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}}) {
+				case renameActionApplied:
+					return d.finishRename()
+				}
+			case "cancel":
+				state.rename = nil
+				state.status = "Batch rename cancelled."
+			}
+			return d, nil
+		}
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(state.rename.view(styles, width, height), width, height, event) {
+			mouseOutside(box, width, height, event) {
 			state.rename = nil
 			state.status = "Batch rename cancelled."
 		}
 		return d, nil
 	}
 	if state.moveBox != nil {
+		box := state.moveBox.view(styles, width, height)
+		if id, ok := actionBarHitBox(styles, moveDialogActions, box, width, height, event); ok {
+			switch id {
+			case "move":
+				switch state.moveBox.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'m'}}) {
+				case renameActionApplied:
+					return d.finishMove()
+				}
+			case "cancel":
+				state.moveBox = nil
+				state.status = "Batch move cancelled."
+			}
+			return d, nil
+		}
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(state.moveBox.view(styles, width, height), width, height, event) {
+			mouseOutside(box, width, height, event) {
 			state.moveBox = nil
 			state.status = "Batch move cancelled."
 		}
@@ -148,4 +192,32 @@ func (d DuplicateFinder) handleHover(styles theme.Styles, width, height int, eve
 	}
 	state.hoverRow = hoverListIndex(event.Y, 4, state.offset, len(state.rows), visible)
 	return d
+}
+
+// handleMinSizeMouse applies the minimum-size editor buttons. Typing stays on
+// the keyboard because the dialog edits text.
+func (d DuplicateFinder) handleMinSizeMouse(styles theme.Styles, width, height int, event MouseEvent) (Screen, tea.Cmd) {
+	state := d.state
+	dialog := state.minDialog
+	if dialog == nil {
+		return d, nil
+	}
+	box := d.renderMinSizeDialog(styles, width, height)
+	if event.Motion {
+		dialog.hoverAction = actionBarHoverView(styles, minSizeActions, box, event)
+		return d, nil
+	}
+	id, ok := actionBarHitView(styles, minSizeActions, box, event)
+	if !ok {
+		return d, nil
+	}
+	dialog.hoverAction = ""
+	switch id {
+	case "apply":
+		return d.applyMinSize()
+	case "cancel":
+		state.minDialog = nil
+		state.status = "Minimum size unchanged."
+	}
+	return d, nil
 }

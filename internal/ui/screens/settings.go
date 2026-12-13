@@ -58,6 +58,20 @@ func previewTheme(name string) tea.Cmd {
 	return func() tea.Msg { return ThemePreview{Name: name} }
 }
 
+// settingsActions are the clickable footer buttons. The save label carries the
+// number of unsaved fields.
+func settingsActions(changed int) []Action {
+	save := "[save]"
+	if changed > 0 {
+		save = fmt.Sprintf("[save (%d)]", changed)
+	}
+	return []Action{
+		{ID: "save", Label: save},
+		{ID: "revert", Label: "[revert]"},
+		{ID: "defaults", Label: "[defaults]"},
+	}
+}
+
 type settingKind int
 
 const (
@@ -1532,17 +1546,8 @@ func (s SettingsScreen) View(styles theme.Styles, width, height int) string {
 		}
 	}
 	changed := state.changedCount()
-	save := "s save"
-	if changed > 0 {
-		save = fmt.Sprintf("s save (%d)", changed)
-	}
-	footer := "enter edit  space toggle  / filter  [ ] group  left/right adjust  " +
-		save + "  r defaults  esc revert"
-	if state.filter != "" && !state.filtering {
-		footer = "esc clear filter  enter edit  " + save + "  / edit filter  r defaults"
-	}
-	lines = append(lines, "", styles.Muted.Render(truncatePlain(hint, width)))
-	lines = append(lines, styles.Muted.Render(truncatePlain(footer, width)))
+	bar, _ := renderActionBar(styles, settingsActions(changed), width, "")
+	lines = append(lines, "", styles.Muted.Render(truncatePlain(hint, width)), bar)
 	if path := strings.TrimSpace(state.path); path != "" {
 		lines = append(lines, styles.Muted.Render(truncatePlain(
 			"config: "+path+"  ("+s.editKey()+" opens it in $VISUAL/$EDITOR)", width)))

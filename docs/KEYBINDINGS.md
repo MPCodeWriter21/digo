@@ -31,7 +31,10 @@ Mouse reporting is on by default; set `ui.mouse = false` to turn it off.
 | Mouse back / forward button | Move through the Explorer history. |
 | Click outside a popup | Cancel a delete, rename, or move confirmation, or close help, file info, paste, and prompts. A click outside a focused terminal detaches it. |
 | Click a terminal dock chip | Restore that minimized terminal session. The wheel over the dock restores the first minimized session. |
-| Click a popup action row | Run paste in the paste popup, hash in the file-info popup, close file info, or pick a target in the Analyze directory popup. Moving the pointer over the Analyze directory rows moves its highlight. |
+| Click a popup action row | Run paste in the paste popup, hash in the file-info popup, close file info, or pick a target in the Analyze directory popup. The minimum-size, rename, move, delete, and text prompt popups expose their confirm and cancel buttons as `[bracketed]` chips. Moving the pointer over the Analyze directory rows moves its highlight. |
+| Click a rule row | Select that duplicate rule clause. A double click opens its parameter editor, the same as `enter`. |
+| Click a rule editor button | Add or remove a clause or group, cycle the clause type, switch `AND`/`OR`, open the parameter editor, save and scan, reset, or cancel. |
+| Click a Settings footer button | Save the form, revert to the last saved configuration, or load the defaults. |
 
 The action chips replace the blank spacer row above each list, so the list
 geometry does not move. The Explorer row reads
@@ -44,10 +47,11 @@ exact rendered cells, so a click on the gap or on the last character decides
 correctly. Setting `ui.mouse` to false hides the chip row and disables hover
 until the setting is turned back on.
 
-Destructive confirmation dialogs stay keyboard-confirmed: a click outside
-cancels them, but no click deletes anything. Clicks on the header and footer do
-nothing. The tab bar and content coordinates are recomputed from the current
-terminal size on every event.
+The delete dialog follows the same rules as its keys. The trash confirm and
+cancel buttons work with a click. A permanent deletion still needs `delete`
+typed on the keyboard before its confirm button does anything. Clicks on the
+header and footer do nothing. The tab bar and content coordinates are recomputed
+from the current terminal size on every event.
 
 ## Custom keybindings
 

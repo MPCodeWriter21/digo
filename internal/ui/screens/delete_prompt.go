@@ -164,6 +164,22 @@ func (d *deleteDialog) sizeErrors() int {
 	return errors
 }
 
+// actions returns the clickable footer buttons for the current mode.
+func (d *deleteDialog) actions() []Action {
+	confirm := "[trash]"
+	if d.mode == trash.ModePermanent {
+		return []Action{
+			{ID: "confirm", Label: "[delete]"},
+			{ID: "cancel", Label: "[cancel]"},
+		}
+	}
+	return []Action{
+		{ID: "confirm", Label: confirm},
+		{ID: "permanent", Label: "[permanent]"},
+		{ID: "cancel", Label: "[cancel]"},
+	}
+}
+
 // handleKey updates the prompt and reports whether the caller should confirm or
 // cancel it.
 func (d *deleteDialog) handleKey(key tea.KeyMsg) deleteAction {
@@ -288,6 +304,8 @@ func (d *deleteDialog) view(styles theme.Styles, width, height int) string {
 		hints = `type "delete", enter confirm   esc cancel`
 	}
 	lines = append(lines, "", styles.Body.Render(truncatePlain(hints, textWidth)))
+	bar, _ := renderActionBar(styles, d.actions(), textWidth, "")
+	lines = append(lines, "", bar)
 	if len(lines) > maxInt(1, height-2) {
 		lines = lines[:maxInt(1, height-2)]
 	}

@@ -22,24 +22,65 @@ func (t TempFinder) HandleMouse(styles theme.Styles, width, height int, event Mo
 		return t.handleMenuMouse(styles, width, height, event)
 	}
 	if state.dialog != nil {
+		box := state.dialog.view(styles, width, height)
+		if id, ok := actionBarHitBox(styles, state.dialog.actions(), box, width, height, event); ok {
+			switch id {
+			case "confirm":
+				if state.dialog.handleKey(tea.KeyMsg{Type: tea.KeyEnter}) == deleteActionConfirm {
+					return t.confirmDelete()
+				}
+			case "permanent":
+				state.dialog.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+			case "cancel":
+				state.dialog = nil
+				state.status = "Deletion cancelled."
+			}
+			return t, nil
+		}
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(state.dialog.view(styles, width, height), width, height, event) {
+			mouseOutside(box, width, height, event) {
 			state.dialog = nil
 			state.status = "Deletion cancelled."
 		}
 		return t, nil
 	}
 	if state.rename != nil {
+		box := state.rename.view(styles, width, height)
+		if id, ok := actionBarHitBox(styles, renameDialogActions, box, width, height, event); ok {
+			switch id {
+			case "apply":
+				if state.rename.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}}) == renameActionApplied {
+					return t.finishRename()
+				}
+			case "cancel":
+				state.rename = nil
+				state.status = "Batch rename cancelled."
+			}
+			return t, nil
+		}
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(state.rename.view(styles, width, height), width, height, event) {
+			mouseOutside(box, width, height, event) {
 			state.rename = nil
 			state.status = "Batch rename cancelled."
 		}
 		return t, nil
 	}
 	if state.moveBox != nil {
+		box := state.moveBox.view(styles, width, height)
+		if id, ok := actionBarHitBox(styles, moveDialogActions, box, width, height, event); ok {
+			switch id {
+			case "move":
+				if state.moveBox.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'m'}}) == renameActionApplied {
+					return t.finishMove()
+				}
+			case "cancel":
+				state.moveBox = nil
+				state.status = "Batch move cancelled."
+			}
+			return t, nil
+		}
 		if event.Wheel == 0 && event.Button == MouseButtonLeft &&
-			mouseOutside(state.moveBox.view(styles, width, height), width, height, event) {
+			mouseOutside(box, width, height, event) {
 			state.moveBox = nil
 			state.status = "Batch move cancelled."
 		}

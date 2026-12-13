@@ -95,6 +95,15 @@ func (s *duplicateState) groupAt(row duplicateRow) analyzer.DuplicateGroup {
 type minSizeDialog struct {
 	input  string
 	notice string
+	// hoverAction names the action chip under the pointer.
+	hoverAction string
+}
+
+// minSizeActions are the clickable buttons at the bottom of the minimum-size
+// editor.
+var minSizeActions = []Action{
+	{ID: "apply", Label: "[apply]"},
+	{ID: "cancel", Label: "[cancel]"},
 }
 
 // duplicateTickMsg keeps the spinner and indeterminate bar moving between
@@ -1454,6 +1463,8 @@ func (d DuplicateFinder) renderMinSizeDialog(styles theme.Styles, width, height 
 	}
 
 	lines = append(lines, "", styles.Body.Render(truncatePlain("enter apply  esc cancel", width)))
+	bar, _ := renderActionBar(styles, minSizeActions, width, dialog.hoverAction)
+	lines = append(lines, bar)
 	if len(lines) > height {
 		lines = lines[:maxInt(1, height)]
 	}
