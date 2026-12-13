@@ -15,14 +15,23 @@ type command struct {
 
 // Show reveals path in the desktop file manager.
 func Show(path string) error {
-	cmd, ok := showCommand(runtime.GOOS, path)
+	name, args, ok := Command(runtime.GOOS, path)
 	if !ok {
 		return fmt.Errorf("showing files is not supported on %s", runtime.GOOS)
 	}
-	if err := exec.Command(cmd.name, cmd.args...).Start(); err != nil {
+	if err := exec.Command(name, args...).Start(); err != nil {
 		return fmt.Errorf("open file manager: %w", err)
 	}
 	return nil
+}
+
+// Command returns the OS command that reveals path in the file manager.
+func Command(goos, path string) (string, []string, bool) {
+	cmd, ok := showCommand(goos, path)
+	if !ok {
+		return "", nil, false
+	}
+	return cmd.name, cmd.args, true
 }
 
 func showCommand(goos, path string) (command, bool) {

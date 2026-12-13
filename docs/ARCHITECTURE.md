@@ -59,8 +59,9 @@ process itself. `Manager.CloseAll` runs on exit and kills every shell.
 | `internal/watcher` | Debounced single-directory filesystem watcher built on fsnotify. |
 | `internal/search` | Recursive name and content search below a root. |
 | `internal/reveal` | Reveal a path in the desktop file manager. |
+| `internal/open` | Desktop opener plus editor and shell command resolution. |
 | `internal/filters` | Include/exclude rules by glob, extension, size, and age. |
-| `internal/trash` | OS trash backends, permanent deletion, and cross-volume moves. |
+| `internal/trash` | OS trash backends, management, permanent deletion, and cross-volume moves. |
 | `internal/pty` | Pseudo-terminal backends: unix ptys and Windows ConPTY. |
 | `internal/terminal` | Shell session manager, emulator rendering, scrollback, and cleanup. |
 | `internal/pty/ptyfake` | In-memory pty used by manager and UI tests. |

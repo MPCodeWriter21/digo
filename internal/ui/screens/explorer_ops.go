@@ -2,13 +2,12 @@ package screens
 
 import (
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/MPCodeWriter21/digo-tui/internal/open"
 )
 
 // clipboardState holds the in-app copy or cut buffer.
@@ -134,19 +133,7 @@ func (e FileExplorer) openEditor() (Screen, tea.Cmd) {
 }
 
 func editorCommand() (string, []string, bool) {
-	for _, variable := range []string{"VISUAL", "EDITOR"} {
-		fields := strings.Fields(os.Getenv(variable))
-		if len(fields) > 0 {
-			return fields[0], fields[1:], true
-		}
-	}
-	if runtime.GOOS == "windows" {
-		return "notepad", nil, true
-	}
-	if _, err := exec.LookPath("vi"); err == nil {
-		return "vi", nil, true
-	}
-	return "", nil, false
+	return open.EditorCommand()
 }
 
 func editorStatus(event editorDoneEvent) string {

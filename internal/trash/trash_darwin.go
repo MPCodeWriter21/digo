@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 )
 
 // trashPath moves a file to the Finder trash. Home-volume files go to
@@ -45,6 +46,7 @@ func trashPath(path string) error {
 			lastErr = err
 			continue
 		}
+		_ = writeDarwinSidecar(target, path, time.Now().UTC().Format(time.RFC3339))
 		return nil
 	}
 	if lastErr == nil {

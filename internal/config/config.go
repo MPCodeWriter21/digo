@@ -527,6 +527,15 @@ func Load(path string) (Config, error) {
 	return cfg, nil
 }
 
+// Encode renders cfg as TOML.
+func Encode(cfg Config) ([]byte, error) {
+	data, err := toml.Marshal(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("encode config: %w", err)
+	}
+	return data, nil
+}
+
 // Save writes cfg to path atomically, creating parent directories as needed.
 func Save(path string, cfg Config) error {
 	if strings.TrimSpace(path) == "" {

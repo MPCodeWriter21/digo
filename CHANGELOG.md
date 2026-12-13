@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The system and trash commands: `config show|path|validate|get|set|edit`,
+  `open`, `reveal`, `edit`, `shell`, `clip`, and `trash list|restore|empty`.
+  `config set` validates and saves through the same path as the TUI settings
+  screen. The openers share the new `internal/open` package with the Explorer.
+  `trash list` reads freedesktop `.trashinfo` files, Windows Recycle Bin `$I`
+  metadata, and macOS sidecars written by Digo. `trash restore` returns items to
+  their original paths, refuses the filesystem root and existing targets unless
+  `--force` is set, and supports `--to DIR` for items with unknown origins.
+  `trash empty` needs `--yes` when stdin is not a terminal. See
+  [docs/CLI.md](docs/CLI.md).
 - The batch commands: `batch rename`, `batch move`, `batch undo`,
   `batch list`, and `batch prune`. Rename supports regex, literal, prefix,
   suffix, and numbering transforms. Move applies ordered glob or regex rules

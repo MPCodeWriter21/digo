@@ -4,9 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -18,6 +16,7 @@ import (
 	"github.com/MPCodeWriter21/digo-tui/internal/explorer"
 	"github.com/MPCodeWriter21/digo-tui/internal/icons"
 	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
+	"github.com/MPCodeWriter21/digo-tui/internal/open"
 	"github.com/MPCodeWriter21/digo-tui/internal/reveal"
 	"github.com/MPCodeWriter21/digo-tui/internal/special"
 	"github.com/MPCodeWriter21/digo-tui/internal/terminal"
@@ -1708,16 +1707,7 @@ func padRight(text string, width int) string {
 
 // openExternal hands a file to the desktop's default application.
 func openExternal(path string) error {
-	var command *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		command = exec.Command("cmd", "/c", "start", "", path)
-	case "darwin":
-		command = exec.Command("open", path)
-	default:
-		command = exec.Command("xdg-open", path)
-	}
-	return command.Start()
+	return open.Open(path)
 }
 
 func samePath(left, right string) bool {

@@ -1,6 +1,6 @@
 # CLI config, trash, open, reveal, editor, shell, clipboard, completion
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 66
 - TAGS: cli, phase5
 

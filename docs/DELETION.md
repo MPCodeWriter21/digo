@@ -85,6 +85,23 @@ Follows the freedesktop.org Trash specification:
 - Confirmation and error dialogs are suppressed; the TUI owns confirmation and
   reporting.
 
+## Management
+
+`trash.List`, `trash.Restore`, and `trash.Empty` are headless and drive the CLI.
+Listing reads the same platform metadata that the file manager writes:
+
+- Linux reads every reachable `info/*.trashinfo` file, plus orphaned items in
+  `files/` that have no metadata.
+- Windows reads `$I` files under every drive's `$Recycle.Bin`. Version 1 stores
+  a fixed UTF-16 path; version 2 stores the path length first.
+- macOS lists the home and volume Finder trashes. Digo writes a `.digo-*.json`
+  sidecar next to each item it trashes, because Finder keeps no per-item
+  original path. Finder deletions that Digo did not make have no original path.
+
+Restore validates the target first, creates missing parents, and moves the item
+back. It refuses the filesystem root and an existing target unless the caller
+allows overwriting. `Empty` removes every listed item and its metadata.
+
 ### Other platforms
 
 Trash mode returns `ErrUnsupported`. Permanent deletion still works.

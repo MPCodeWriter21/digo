@@ -30,6 +30,9 @@ of the surface is listed in [Planned commands](#planned-commands).
 | `dupes --keep ... --apply` | Available |
 | `batch rename`, `batch move` | Available |
 | `batch undo`, `batch list`, `batch prune` | Available |
+| `config show`, `config path`, `config validate`, `config get`, `config set`, `config edit` | Available |
+| `open`, `reveal`, `edit`, `shell`, `clip` | Available |
+| `trash list`, `trash restore`, `trash empty` | Available |
 | `completion bash\|zsh\|fish\|powershell` | Available, gated by `-c` |
 
 ## Shared flags
@@ -76,7 +79,8 @@ The CLI uses the same search as the TUI:
 4. Built-in defaults.
 
 `--config` and `--no-config` cannot be combined. An explicit `--config` path
-that does not exist is an error.
+that does not exist is an error. `config set` and `config edit` create the user
+config file when the normal search finds no file.
 
 ## Output
 
@@ -273,16 +277,53 @@ Every applied run writes a JSON journal under the OS state directory
 `--id` picks one. `batch list` shows the journals and `batch prune --keep N`
 deletes older ones. An undone journal is removed.
 
-## Planned commands
+## Configuration commands
 
-These commands are tracked as separate phases and will appear here as they
-land:
+| Command | Behavior |
+| --- | --- |
+| `config show` | Print the active configuration as TOML, with defaults filled in. |
+| `config path` | Print the resolved read and write paths. |
+| `config validate` | Load and validate the active file. |
+| `config get KEY` | Print one dotted key, for example `analysis.workers`. |
+| `config set KEY VALUE` | Validate and save one dotted key. |
+| `config edit` | Open the write path in `$VISUAL` or `$EDITOR`; creates the file first when needed. |
 
-```
-config show path validate get set edit
-trash list restore empty
-clip open reveal edit shell
-```
+`config set` changes the in-memory configuration, runs the same `Validate` call
+as the TUI settings screen, and only then saves through `config.Save`. Booleans,
+integers, floats, strings, and string lists are accepted. Anything else needs a
+TOML edit.
+
+## System integration
+
+| Command | Behavior |
+| --- | --- |
+| `open PATH` | Open the path in the desktop's default application. |
+| `reveal PATH` | Select the path in the file manager. |
+| `edit PATH` | Open the file in `$VISUAL` or `$EDITOR`. |
+| `shell [PATH]` | Start the user's shell in the directory, default `.`. |
+| `clip PATH...` | Copy newline-joined absolute paths to the clipboard. |
+
+The commands use the same openers as the Explorer. `--json` reports the resolved
+program, arguments, directory, and path. The process waits for the program to
+exit, so `edit` and `shell` return when the editor or shell closes.
+
+## Trash
+
+| Command | Behavior |
+| --- | --- |
+| `trash list` | List trashed items newest first with name, deletion time, size, original path, and trashed path. |
+| `trash restore NAME...` | Restore named items to their original paths. `--all` selects everything. |
+| `trash empty` | Remove every trashed item; needs `--yes` when stdin is not a terminal. |
+
+`trash restore` matches a trash name or the base name of the original path. It
+creates missing parent directories, refuses an existing target unless `--force`
+(`-f`) is set, and refuses the filesystem root. `--to DIR` restores into a
+different directory; this is required for items whose original path is unknown.
+
+`trash list` reports the freedesktop `.trashinfo` data on Linux, `$I` metadata
+from the Recycle Bin on Windows, and Digo sidecar metadata on macOS. Finder
+deletions that Digo did not make have no original path, so restore them with
+`--to`.
 
 ## Safety rules
 
@@ -293,6 +334,9 @@ clip open reveal edit shell
 - The filesystem root and empty selections are refused.
 - Batch undo journals are stored under the OS state directory and keep the
   newest 50 runs.
+- `trash restore` refuses the filesystem root and an existing target unless
+  `--force` is set.
+- `trash empty` needs `--yes` when stdin is not a terminal.
 
 ## Examples
 
@@ -320,5 +364,17 @@ digo -c batch rename *.txt --prefix "draft-" --apply
 digo -c batch move *.log --rule "*.log=logs/${name}${ext}" --create-dirs --apply
 digo -c batch list --json
 digo -c batch undo
+digo -c config path
+digo -c config set analysis.workers 4
+digo -c config validate --json
+digo -c open report.pdf
+digo -c reveal report.pdf
+digo -c edit notes.txt
+digo -c shell src
+digo -c clip src/main.go README.md
+digo -c trash list
+digo -c trash restore report.pdf
+digo -c trash restore --to recovered --all
+digo -c trash empty --yes
 digo -c completion bash > digo-completion.bash
 ```

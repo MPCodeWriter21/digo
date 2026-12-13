@@ -16,19 +16,21 @@ import (
 	apppkg "github.com/MPCodeWriter21/digo-tui/internal/app"
 	"github.com/MPCodeWriter21/digo-tui/internal/cli/output"
 	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo-tui/internal/open"
 	"github.com/MPCodeWriter21/digo-tui/internal/version"
 )
 
 // App owns the command tree and the shared command state.
 type App struct {
-	in      io.Reader
-	out     io.Writer
-	errOut  io.Writer
-	root    *cobra.Command
-	flags   GlobalFlags
-	printer *output.Printer
-	active  string
-	args    []string
+	in       io.Reader
+	out      io.Writer
+	errOut   io.Writer
+	root     *cobra.Command
+	flags    GlobalFlags
+	printer  *output.Printer
+	active   string
+	args     []string
+	external open.Runner
 }
 
 // Program is one independent invocation of the command tree.
@@ -91,8 +93,13 @@ func NewProgram(in io.Reader, out, errOut io.Writer) *Program {
 	root.AddCommand(app.newMetadataCommands()...)
 	root.AddCommand(app.newMutationCommands()...)
 	root.AddCommand(app.newBatchCommands()...)
+	root.AddCommand(app.newSystemCommands()...)
 	return &Program{app: app}
 }
+
+// SetRunner replaces the external command runner. Tests use it to observe the
+// command that would run without starting a process.
+func (p *Program) SetRunner(runner open.Runner) { p.app.external = runner }
 
 // Execute runs one process invocation and returns its exit code.
 func Execute(args []string, in io.Reader, out, errOut io.Writer) int {
