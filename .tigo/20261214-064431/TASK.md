@@ -1,6 +1,6 @@
 # Pasted text is inserted unsanitized and creates invalid names
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: bug, input, paste
 

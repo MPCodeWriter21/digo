@@ -1,6 +1,6 @@
 # Tall popups clip their content and cannot scroll
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 82
 - TAGS: bug, ui, popups
 

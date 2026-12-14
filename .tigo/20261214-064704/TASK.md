@@ -1,6 +1,6 @@
 # Undo is one-way; add redo for batch rename and move
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 75
 - TAGS: feature, undo, ui
 

@@ -1,6 +1,6 @@
 # Text inputs cannot move the cursor, so mid-string edits are impossible
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 88
 - TAGS: feature, input, keybindings
 
