@@ -138,7 +138,7 @@ func TestSettingsTogglesAndEditsValues(t *testing.T) {
 	if !screen.state.editing {
 		t.Fatal("enter did not start editing")
 	}
-	screen.state.input = "2MiB"
+	screen.state.input.Set("2MiB")
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
 	if got := screen.state.form.Duplicates.MinSize; got != 2<<20 {
 		t.Fatalf("minimum size = %d, want %d", got, 2<<20)
@@ -152,7 +152,7 @@ func TestSettingsRejectsInvalidValueWithoutSaving(t *testing.T) {
 	screen, saved := settingsScreen(t)
 	screen = navigateToSetting(t, screen, "duplicates.fuzzy_threshold")
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
-	screen.state.input = "2"
+	screen.state.input.Set("2")
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
 	if screen.state.err == nil {
 		t.Fatal("out-of-range threshold was accepted")
@@ -219,7 +219,7 @@ func TestSettingsEditTextStartsFromCurrentValue(t *testing.T) {
 	if !screen.state.editing {
 		t.Fatal("list field did not enter edit mode")
 	}
-	screen.state.input = "*.bak, **/cache.tmp"
+	screen.state.input.Set("*.bak, **/cache.tmp")
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
 	want := []string{"*.bak", "**/cache.tmp"}
 	if strings.Join(screen.state.form.Temp.Patterns, "|") != strings.Join(want, "|") {
@@ -288,7 +288,7 @@ func TestSettingsEditsOverviewRows(t *testing.T) {
 		t.Fatalf("overview rows = %d, want %d", got, before+1)
 	}
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
-	screen.state.input = "25"
+	screen.state.input.Set("25")
 	screen = pressKey(t, screen, tea.KeyMsg{Type: tea.KeyEnter})
 	if got := screen.state.form.Analysis.OverviewTop; got != 25 {
 		t.Fatalf("overview rows after edit = %d, want 25", got)

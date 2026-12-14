@@ -13,6 +13,7 @@ import (
 
 	"github.com/MPCodeWriter21/digo-tui/internal/config"
 	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
+	"github.com/MPCodeWriter21/digo-tui/internal/ui/input"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
@@ -196,7 +197,7 @@ type settingsState struct {
 	offset  int
 	hover   int
 	editing bool
-	input   string
+	input   input.Model
 	status  string
 	err     error
 	// collapsed holds the group keys the user folded away. A filter ignores
@@ -205,7 +206,7 @@ type settingsState struct {
 	// filter is the committed query; filterDraft is the live query while the
 	// prompt is open. filtering reports whether the prompt owns the keyboard.
 	filter      string
-	filterDraft string
+	filterDraft input.Model
 	filtering   bool
 	// previewed is the palette currently applied by the router.
 	previewed string
@@ -400,7 +401,7 @@ func (s SettingsScreen) Update(msg tea.Msg) (Screen, tea.Cmd) {
 func (s SettingsScreen) openFilter() (Screen, tea.Cmd) {
 	state := s.state
 	state.filtering = true
-	state.filterDraft = state.filter
+	state.filterDraft.Set(state.filter)
 	state.status = "Type to filter settings. enter keeps the filter, esc clears it."
 	return s, nil
 }
@@ -416,8 +417,8 @@ func (s SettingsScreen) handleFilterKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		return s, nil
 	case "enter":
 		state.filtering = false
-		state.filter = strings.TrimSpace(state.filterDraft)
-		state.filterDraft = state.filter
+		state.filter = strings.TrimSpace(state.filterDraft.Value())
+		state.filterDraft.Set(state.filter)
 		state.cursor = 0
 		state.offset = 0
 		if state.filter == "" {
@@ -426,21 +427,8 @@ func (s SettingsScreen) handleFilterKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 			state.status = fmt.Sprintf("Filter %q: %d setting(s). esc clears it.", state.filter, state.fieldCount())
 		}
 		return s, nil
-	case "backspace":
-		if state.filterDraft != "" {
-			runes := []rune(state.filterDraft)
-			state.filterDraft = string(runes[:len(runes)-1])
-		}
-	case "ctrl+u":
-		state.filterDraft = ""
-	default:
-		switch key.Type {
-		case tea.KeyRunes:
-			state.filterDraft += string(key.Runes)
-		case tea.KeySpace:
-			state.filterDraft += " "
-		}
 	}
+	state.filterDraft.HandleKey(key)
 	state.cursor = 0
 	state.offset = 0
 	return s, nil
@@ -450,7 +438,7 @@ func (s SettingsScreen) handleFilterKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 func (s *settingsState) clearFilter() {
 	s.filtering = false
 	s.filter = ""
-	s.filterDraft = ""
+	s.filterDraft.Clear()
 	s.cursor = 0
 	s.offset = 0
 }
@@ -546,7 +534,7 @@ func (s SettingsScreen) handleEditKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 	switch key.String() {
 	case "esc":
 		state.editing = false
-		state.input = ""
+		state.input.Clear()
 		state.status = "Edit cancelled."
 		return s, nil
 	case "enter":
@@ -556,25 +544,12 @@ func (s SettingsScreen) handleEditKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 			return s, nil
 		}
 		state.editing = false
-		state.input = ""
+		state.input.Clear()
 		state.dropError()
 		state.status = field.Label + " updated. Press s to save."
 		return s.syncPreview()
-	case "backspace":
-		if state.input != "" {
-			runes := []rune(state.input)
-			state.input = string(runes[:len(runes)-1])
-		}
-	case "ctrl+u":
-		state.input = ""
-	default:
-		switch key.Type {
-		case tea.KeyRunes:
-			state.input += string(key.Runes)
-		case tea.KeySpace:
-			state.input += " "
-		}
 	}
+	state.input.HandleKey(key)
 	return s, nil
 }
 
@@ -805,7 +780,7 @@ func (s *settingsState) toggleGroup(groupIndex int) {
 // filter.
 func (s *settingsState) query() string {
 	if s.filtering {
-		return s.filterDraft
+		return s.filterDraft.Value()
 	}
 	return s.filter
 }
@@ -970,7 +945,7 @@ func (s *settingsState) adjust(field settingField, delta int) {
 
 func (s *settingsState) startEdit(field settingField) {
 	s.editing = true
-	s.input = s.editSeed(field)
+	s.input.Set(s.editSeed(field))
 	s.status = "Editing " + strings.ToLower(field.Label) + ". Enter applies, esc cancels."
 }
 
@@ -1007,7 +982,7 @@ func (s *settingsState) editSeed(field settingField) string {
 }
 
 func (s *settingsState) commitEdit(field settingField) error {
-	value := strings.TrimSpace(s.input)
+	value := strings.TrimSpace(s.input.Value())
 	switch field.Key {
 	case "analysis.max_depth":
 		parsed, err := strconv.Atoi(value)
@@ -1439,9 +1414,9 @@ func (s SettingsScreen) View(styles theme.Styles, width, height int) string {
 	if state.filtering || state.filter != "" {
 		count := state.fieldCount()
 		if state.filtering {
-			query := state.filterDraft + "_"
+			query := state.filterDraft.View(maxInt(4, width-20))
 			lines = append(lines, styles.Accent.Render("Filter: ")+
-				styles.Body.Render(truncatePlain(query, maxInt(4, width-20)))+
+				styles.Body.Render(query)+
 				styles.Muted.Render(fmt.Sprintf("  %d match(es)", count)))
 		} else {
 			lines = append(lines, styles.Muted.Render(truncatePlain(
@@ -1509,8 +1484,9 @@ func (s SettingsScreen) View(styles theme.Styles, width, height int) string {
 			valueStyle = styles.Body
 		}
 		value := state.display(field)
+		valueWidth := maxInt(4, width-2-2-labelWidth-2)
 		if focused && state.editing {
-			value = state.input + "_"
+			value = state.input.View(valueWidth)
 		}
 		if field.Kind == settingBool {
 			if value == "on" {
@@ -1524,7 +1500,6 @@ func (s SettingsScreen) View(styles theme.Styles, width, height int) string {
 			marker = styles.Warning.Render("• ")
 		}
 		label := fmt.Sprintf("%-*s", labelWidth, truncatePlain(field.Label, labelWidth))
-		valueWidth := maxInt(4, width-2-2-labelWidth-2)
 		rendered := prefix + marker + labelStyle.Render(label) + "  " +
 			valueStyle.Render(truncatePlain(value, valueWidth))
 		if index == state.hover && !focused {

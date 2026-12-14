@@ -231,6 +231,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saving the Settings form now applies the changed configuration to the open
   screens immediately, so the preview toggles (word wrap, line numbers), width,
   visibility, theme, and keymap no longer need a restart.
+- Every text field supports full single-line editing: `left`/`right`,
+  `ctrl+left`/`ctrl+right` word jumps, `home`/`end` and `ctrl+a`/`ctrl+e`,
+  `backspace`/`delete`, `ctrl+u`, and `ctrl+w`. The caret renders at its real
+  position and the value scrolls horizontally in a narrow field.
+- Pasted text is sanitized before it enters a field. A line break and a tab
+  become one space each and other control characters are dropped, so a paste
+  matches typing and cannot store an invisible character in a file name.
 
 ## [1.0.0] - 2026-12-11
 

@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/MPCodeWriter21/digo-tui/internal/analyzer"
+	"github.com/MPCodeWriter21/digo-tui/internal/ui/input"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
 
@@ -27,7 +28,7 @@ type ruleParamEdit struct {
 	group  int
 	clause int
 	kind   analyzer.ClauseType
-	input  string
+	input  input.Model
 	notice string
 }
 
@@ -427,17 +428,17 @@ func (d DuplicateFinder) startRuleParamEdit() {
 		editor.notice = fmt.Sprintf("%q has no parameter; size is implicit when it applies.", clause.Type)
 		return
 	}
-	input := ""
+	value := ""
 	if clause.Type == analyzer.ClauseSizeSamples {
-		input = strconv.FormatInt(clause.SampleSize, 10)
+		value = strconv.FormatInt(clause.SampleSize, 10)
 	} else {
-		input = strconv.FormatFloat(clause.FuzzyThreshold, 'f', -1, 64)
+		value = strconv.FormatFloat(clause.FuzzyThreshold, 'f', -1, 64)
 	}
 	editor.edit = &ruleParamEdit{
 		group:  position.group,
 		clause: position.clause,
 		kind:   clause.Type,
-		input:  input,
+		input:  input.New(value),
 	}
 	editor.notice = ""
 }
@@ -456,21 +457,9 @@ func (d DuplicateFinder) handleRuleParamKey(key tea.KeyMsg) {
 		}
 		editor.edit = nil
 		return
-	case "backspace":
-		if edit.input != "" {
-			runes := []rune(edit.input)
-			edit.input = string(runes[:len(runes)-1])
-			edit.notice = ""
-		}
-		return
 	}
-	if key.Type == tea.KeyRunes {
-		edit.input += string(key.Runes)
-		if len(edit.input) > 32 {
-			edit.input = edit.input[:32]
-		}
-		edit.notice = ""
-	}
+	edit.input.HandleKey(key)
+	edit.notice = ""
 }
 
 func applyRuleParam(editor *ruleEditor, edit *ruleParamEdit) error {
@@ -478,7 +467,7 @@ func applyRuleParam(editor *ruleEditor, edit *ruleParamEdit) error {
 		return fmt.Errorf("the edited clause is gone")
 	}
 	clause := &editor.groups[edit.group][edit.clause]
-	value := strings.TrimSpace(edit.input)
+	value := strings.TrimSpace(edit.input.Value())
 	if value == "" || strings.EqualFold(value, "default") {
 		clause.SampleSize = 0
 		clause.FuzzyThreshold = 0
@@ -526,7 +515,7 @@ func (d DuplicateFinder) renderRulesEditor(styles theme.Styles, width, height in
 		lines = append(lines,
 			"",
 			styles.Body.Render(truncatePlain(fmt.Sprintf("Edit %s (%s):", editor.edit.kind, editor.defaultValue(editor.edit.kind)), width)),
-			styles.Accent.Render(truncatePlain(editor.edit.input+"_", width)),
+			styles.Accent.Render(editor.edit.input.View(width)),
 		)
 		if editor.edit.notice != "" {
 			lines = append(lines, styles.Error.Render(truncatePlain(editor.edit.notice, width)))

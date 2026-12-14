@@ -14,6 +14,7 @@ import (
 	"github.com/MPCodeWriter21/digo-tui/internal/icons"
 	"github.com/MPCodeWriter21/digo-tui/internal/search"
 	"github.com/MPCodeWriter21/digo-tui/internal/special"
+	"github.com/MPCodeWriter21/digo-tui/internal/ui/input"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
 
@@ -35,7 +36,7 @@ const (
 // of one Explorer screen.
 type searchState struct {
 	prompt promptKind
-	input  string
+	text   input.Model
 	notice string
 
 	active    bool
@@ -66,9 +67,9 @@ func (e FileExplorer) startPrompt(kind promptKind) (Screen, tea.Cmd) {
 	state := e.state
 	state.search.prompt = kind
 	state.search.notice = ""
-	state.search.input = ""
+	state.search.text.Set("")
 	if kind == promptFilter {
-		state.search.input = state.filter
+		state.search.text.Set(state.filter)
 	}
 	return e, nil
 }
@@ -83,7 +84,7 @@ func (e FileExplorer) handlePromptKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		kind := prompt.prompt
 		prompt.prompt = promptNone
 		prompt.notice = ""
-		prompt.input = ""
+		prompt.text.Clear()
 		if kind == promptFilter {
 			state.filter = ""
 			state.applyFilterKeepFocus()
@@ -92,25 +93,12 @@ func (e FileExplorer) handlePromptKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		return e, nil
 	case "enter":
 		return e.commitPrompt()
-	case "backspace":
-		if prompt.input != "" {
-			runes := []rune(prompt.input)
-			prompt.input = string(runes[:len(runes)-1])
-		}
-	case "ctrl+u":
-		prompt.input = ""
-	default:
-		switch key.Type {
-		case tea.KeyRunes:
-			prompt.input += string(key.Runes)
-		case tea.KeySpace:
-			prompt.input += " "
-		}
 	}
+	prompt.text.HandleKey(key)
 
 	prompt.notice = ""
 	if prompt.prompt == promptFilter {
-		state.filter = prompt.input
+		state.filter = prompt.text.Value()
 		state.applyFilterKeepFocus()
 	}
 	return e, nil
@@ -119,11 +107,11 @@ func (e FileExplorer) handlePromptKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 func (e FileExplorer) commitPrompt() (Screen, tea.Cmd) {
 	state := e.state
 	prompt := &state.search
-	value := strings.TrimSpace(prompt.input)
+	value := strings.TrimSpace(prompt.text.Value())
 
 	switch prompt.prompt {
 	case promptFilter:
-		state.filter = prompt.input
+		state.filter = prompt.text.Value()
 		prompt.prompt = promptNone
 		state.applyFilterKeepFocus()
 		if state.filter == "" {
@@ -207,7 +195,7 @@ func (e FileExplorer) commitCreateOrRename(value string) (Screen, tea.Cmd) {
 			return e, nil
 		}
 		prompt.prompt = promptNone
-		prompt.input = ""
+		prompt.text.Clear()
 		command := state.refresh()
 		state.focusEntry(target)
 		state.status = "Renamed " + entry.Name + " to " + value + "."
@@ -223,7 +211,7 @@ func (e FileExplorer) commitCreateOrRename(value string) (Screen, tea.Cmd) {
 			return e, nil
 		}
 		prompt.prompt = promptNone
-		prompt.input = ""
+		prompt.text.Clear()
 		command := state.refresh()
 		state.focusEntry(target)
 		state.status = "Created folder " + value + "."
@@ -239,7 +227,7 @@ func (e FileExplorer) commitCreateOrRename(value string) (Screen, tea.Cmd) {
 		return e, nil
 	}
 	prompt.prompt = promptNone
-	prompt.input = ""
+	prompt.text.Clear()
 	command := state.refresh()
 	state.focusEntry(target)
 	state.status = "Created file " + value + "."
@@ -255,7 +243,7 @@ func (e FileExplorer) startSingleRename() (Screen, tea.Cmd) {
 		return e, nil
 	}
 	screen, command := e.startPrompt(promptRename)
-	state.search.input = entry.Name
+	state.search.text.Set(entry.Name)
 	return screen, command
 }
 
@@ -268,7 +256,7 @@ func (e FileExplorer) startSearch(mode search.Mode) (Screen, tea.Cmd) {
 	}
 	state.search.run++
 	run := state.search.run
-	query := state.search.input
+	query := state.search.text.Value()
 	root := state.cwd
 
 	state.search.prompt = promptNone
@@ -550,7 +538,7 @@ func (e FileExplorer) renderPrompt(styles theme.Styles, width int) string {
 		styles.Title.Render(truncatePlain(title, available)),
 		styles.Muted.Render(truncatePlain(description, available)),
 		"",
-		styles.Body.Render(truncatePlain("> "+prompt.input+"_", available)),
+		styles.Body.Render("> " + prompt.text.View(maxInt(1, available-2))),
 	}
 	if prompt.notice != "" {
 		lines = append(lines, "", styles.Warning.Render(truncatePlain(prompt.notice, available)))

@@ -547,6 +547,29 @@ See [THEMES.md](THEMES.md) for the palette list and the custom theme format.
 the paste plan and `esc` cancels. The paste popup cycles the collision policy
 with `p`; `overwrite` needs a second `enter` or `m`.
 
+### Text input
+
+Every text field supports the same single-line editing keys, including the
+Explorer filter, find, and jump prompts, the Settings filter and values, the
+minimum-size popup, the batch rename and move fields, and the rule parameter
+editor. The caret is drawn at its real position and the text scrolls
+horizontally when the value is wider than the field.
+
+| Key | Action |
+| --- | --- |
+| `left` / `right` | Move the caret one character |
+| `ctrl+left` / `ctrl+right` | Move the caret one word |
+| `home` / `end` | Move the caret to the start / end |
+| `ctrl+a` / `ctrl+e` | Move the caret to the start / end |
+| `backspace` / `delete` | Delete before / at the caret |
+| `ctrl+u` | Clear the field |
+| `ctrl+w` | Delete the word before the caret |
+
+Pasted text is sanitized: a line break becomes one space, a tab becomes one
+space, and other control characters are dropped. A paste therefore stores the
+same value as typing it by hand, except for those substitutions. `enter`,
+`esc`, `tab`, and the screen shortcuts still do their normal action.
+
 ## Delete confirmation
 
 `d` opens a centered confirmation popup over the current screen. It lists the

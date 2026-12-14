@@ -33,7 +33,7 @@ func TestExplorerSingleRenameAndCreate(t *testing.T) {
 	if finder.state.search.prompt != promptRename {
 		t.Fatal("R did not open the rename prompt")
 	}
-	finder.state.search.input = "renamed.txt"
+	finder.state.search.text.Set("renamed.txt")
 	screen, _ = screen.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if _, err := os.Stat(filepath.Join(root, "renamed.txt")); err != nil {
 		t.Fatalf("rename failed: %v", err)
@@ -44,7 +44,7 @@ func TestExplorerSingleRenameAndCreate(t *testing.T) {
 
 	screen = pressRune(t, screen, 'N')
 	finder = screen.(FileExplorer)
-	finder.state.search.input = "docs"
+	finder.state.search.text.Set("docs")
 	screen, _ = screen.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	info, err := os.Stat(filepath.Join(root, "docs"))
 	if err != nil || !info.IsDir() {
@@ -53,7 +53,7 @@ func TestExplorerSingleRenameAndCreate(t *testing.T) {
 
 	screen = pressRune(t, screen, 'F')
 	finder = screen.(FileExplorer)
-	finder.state.search.input = "notes.md"
+	finder.state.search.text.Set("notes.md")
 	screen, _ = screen.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if info, err := os.Stat(filepath.Join(root, "notes.md")); err != nil || info.Size() != 0 {
 		t.Fatalf("new file = %v, %v", info, err)
@@ -61,7 +61,7 @@ func TestExplorerSingleRenameAndCreate(t *testing.T) {
 
 	screen = pressRune(t, screen, 'N')
 	finder = screen.(FileExplorer)
-	finder.state.search.input = "docs"
+	finder.state.search.text.Set("docs")
 	_, _ = screen.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if !strings.Contains(finder.state.search.notice, "already exists") {
 		t.Fatalf("collision notice = %q", finder.state.search.notice)

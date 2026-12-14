@@ -308,7 +308,7 @@ func (e FileExplorer) handlePromptMouse(styles theme.Styles, width, height int, 
 	}
 	if mouseOutside(box, width, height, event) {
 		state.search.prompt = promptNone
-		state.search.input = ""
+		state.search.text.Clear()
 		state.search.notice = ""
 		state.status = "Prompt cancelled."
 	}

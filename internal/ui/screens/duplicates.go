@@ -21,6 +21,7 @@ import (
 	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
 	"github.com/MPCodeWriter21/digo-tui/internal/reveal"
 	"github.com/MPCodeWriter21/digo-tui/internal/trash"
+	"github.com/MPCodeWriter21/digo-tui/internal/ui/input"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 	"github.com/MPCodeWriter21/digo-tui/internal/units"
@@ -94,7 +95,7 @@ func (s *duplicateState) groupAt(row duplicateRow) analyzer.DuplicateGroup {
 }
 
 type minSizeDialog struct {
-	input  string
+	input  input.Model
 	notice string
 	// hoverAction names the action chip under the pointer.
 	hoverAction string
@@ -453,7 +454,7 @@ func (d DuplicateFinder) openMinSizeDialog() (Screen, tea.Cmd) {
 		state.status = "Wait for the scan to finish or press c to cancel it."
 		return d, nil
 	}
-	state.minDialog = &minSizeDialog{input: strconv.FormatInt(state.options.MinSize, 10)}
+	state.minDialog = &minSizeDialog{input: input.New(strconv.FormatInt(state.options.MinSize, 10))}
 	return d, nil
 }
 
@@ -686,22 +687,9 @@ func (d DuplicateFinder) handleMinSizeKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		return d, nil
 	case "enter":
 		return d.applyMinSize()
-	case "backspace":
-		if dialog.input != "" {
-			runes := []rune(dialog.input)
-			dialog.input = string(runes[:len(runes)-1])
-			dialog.notice = ""
-		}
-		return d, nil
 	}
-
-	if key.Type == tea.KeyRunes {
-		dialog.input += string(key.Runes)
-		if len(dialog.input) > 32 {
-			dialog.input = dialog.input[:32]
-		}
-		dialog.notice = ""
-	}
+	dialog.input.HandleKey(key)
+	dialog.notice = ""
 	return d, nil
 }
 
@@ -709,7 +697,7 @@ func (d DuplicateFinder) applyMinSize() (Screen, tea.Cmd) {
 	state := d.state
 	dialog := state.minDialog
 
-	size, err := parseSizeInput(dialog.input)
+	size, err := parseSizeInput(dialog.input.Value())
 	if err != nil {
 		dialog.notice = err.Error()
 		return d, nil
@@ -1412,7 +1400,7 @@ func (d DuplicateFinder) renderMinSizeDialog(styles theme.Styles, width, height 
 		styles.Muted.Render(truncatePlain(fmt.Sprintf("Current: %s", humanBytes(d.state.options.MinSize)), width)),
 		"",
 		styles.Body.Render(truncatePlain("Ignore files smaller than:", width)),
-		styles.Accent.Render(truncatePlain(dialog.input+"_", width)),
+		styles.Accent.Render(dialog.input.View(width)),
 		"",
 		styles.Muted.Render(truncatePlain("Use bytes or a suffix such as k, KiB, M, or GiB. Zero includes empty files.", width)),
 	}

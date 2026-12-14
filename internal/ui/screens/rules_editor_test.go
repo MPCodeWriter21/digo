@@ -156,7 +156,7 @@ func TestRuleEditorParamEditing(t *testing.T) {
 		t.Fatalf("invalid threshold accepted: %+v", finder.state.rules.edit)
 	}
 
-	for len(finder.state.rules.edit.input) > 0 {
+	for finder.state.rules.edit.input.Len() > 0 {
 		screen, _ = screen.Update(ruleKey("backspace"))
 		finder = screen.(DuplicateFinder)
 	}
