@@ -41,7 +41,7 @@ with previews, batch operations, and safe trash-backed deletion.
 - **Safe deletion** — the system trash by default; permanent deletion only
   behind explicit confirmation.
 
-Everything is keyboard driven, with a configurable keymap and eleven built-in
+Everything is keyboard driven, with a configurable keymap and thirteen built-in
 themes (plus your own).
 
 ## Screenshots
