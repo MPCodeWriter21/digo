@@ -42,8 +42,11 @@ Outputs:
 
 - `docs/assets/screenshots/*.png` — committed, 1600x900, one per tape in
   `tapes/shots`.
+- `docs/assets/digo-demo.gif` — committed, 1100x619, 10 fps, caption-free
+  looping preview embedded inline in the README. GitHub READMEs cannot embed
+  a video player.
 - `tmp/media/out/digo-demo.mp4` — 30 fps H.264 with burned-in captions, kept
-  out of git; publish it as a release asset and link it from the README.
+  out of git; publish it as a release asset and link the GIF to it.
 - `tmp/media/out/digo-demo-poster.png` — first-frame poster for the video host.
 - `tmp/media/_demo/` — the demo tree, recreated on every run.
 
@@ -66,6 +69,9 @@ is not 1600x900.
 4. `ffmpeg` burns the captions from `tour.srt` with `drawtext` into the video.
    `subtitles`/`libass` cannot open files reliably on this Windows build, so
    the script parses the SRT itself and emits one `drawtext` filter per cue.
+5. The inline GIF comes from the silent capture, so it has no captions.
+   `ffmpeg` extracts 10 fps frames and ImageMagick assembles them; ffmpeg's
+   own GIF muxer leaves ghosts when the TUI exits to the shell.
 
 ## Showcase project
 

@@ -77,11 +77,7 @@ The light palette, for bright terminals:
 
 ## Demo
 
-[![Digo demo tour](https://github.com/MPCodeWriter21/digo-tui/releases/download/v1.0.0/digo-demo-poster.png)](https://github.com/MPCodeWriter21/digo-tui/releases/download/v1.0.0/digo-demo.mp4)
-
-A 35-second tour of the Explorer, Overview, Duplicates, Temp files,
-Statistics, Settings, and System tabs. The video and poster are attached to
-the v1.0.0 release.
+[![Digo demo](docs/assets/digo-demo.gif)](https://github.com/MPCodeWriter21/digo-tui/releases/download/v1.0.0/digo-demo.mp4)
 
 ## Install
 

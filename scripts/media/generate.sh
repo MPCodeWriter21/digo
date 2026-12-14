@@ -20,6 +20,7 @@ build_dir="tmp/media"
 out_dir="$build_dir/out"
 demo_dir="$build_dir/_demo"
 shot_dir="docs/assets/screenshots"
+media_dir="docs/assets"
 binary="$build_dir/digo.exe"
 [ "$(go env GOOS)" = "windows" ] || binary="$build_dir/digo"
 
@@ -156,6 +157,21 @@ video() {
 	# Poster frame for hosts that want a thumbnail.
 	ffmpeg -hide_banner -loglevel error -y -ss 2 -i "$final" -frames:v 1 \
 		"$out_dir/digo-demo-poster.png"
+
+	# GitHub READMEs strip <video> tags, so the inline playable form is a
+	# caption-free looping GIF from the silent capture. 10 fps keeps the
+	# timing exact in whole centiseconds; ImageMagick writes correct frame
+	# disposal, while ffmpeg's transparency diff ghosts the TUI when the
+	# shell prompt returns.
+	local gif="$media_dir/digo-demo.gif"
+	local frames="$out_dir/gif-frames"
+	rm -rf "$frames"
+	mkdir -p "$frames"
+	ffmpeg -hide_banner -loglevel error -y -i "$silent" \
+		-vf "fps=10,scale=1100:-1:flags=lanczos" -start_number 0 \
+		"$frames/%04d.png"
+	magick "$frames"/*.png -set delay 10 -loop 0 -layers Optimize "$gif"
+	rm -rf "$frames"
 }
 
 verify() {
@@ -218,5 +234,5 @@ if [ "$mode" = "all" ] || [ "$mode" = "shots" ]; then
 	verify "$shot_dir"/*.png
 fi
 if [ "$mode" = "all" ] || [ "$mode" = "video" ]; then
-	verify "$out_dir/digo-demo.mp4"
+	verify "$out_dir/digo-demo.mp4" "$media_dir/digo-demo.gif"
 fi
