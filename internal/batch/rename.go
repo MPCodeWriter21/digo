@@ -471,6 +471,25 @@ func (r Result) Undo() error {
 	return errors.Join(problems...)
 }
 
+// Redo reapplies the recorded renames in order. A partial run returns the
+// renames that ran with the error, so the rest stay recoverable.
+func (r Result) Redo() (Result, error) {
+	var result Result
+	for _, change := range r.Done {
+		if info, err := os.Lstat(change.New); err == nil {
+			oldInfo, oldErr := os.Lstat(change.Old)
+			if oldErr != nil || !os.SameFile(info, oldInfo) {
+				return result, fmt.Errorf("refusing to overwrite %s", filepath.Base(change.New))
+			}
+		}
+		if err := os.Rename(change.Old, change.New); err != nil {
+			return result, fmt.Errorf("rename %s: %w", filepath.Base(change.Old), err)
+		}
+		result.Done = append(result.Done, change)
+	}
+	return result, nil
+}
+
 // within reports whether path is root or below it.
 func within(root, path string) bool {
 	relative, err := filepath.Rel(root, path)

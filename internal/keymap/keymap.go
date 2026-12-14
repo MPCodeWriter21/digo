@@ -58,6 +58,7 @@ var screens = []Screen{
 		{Action: "rename", Description: "batch rename", Defaults: []string{"n"}},
 		{Action: "move", Description: "batch move", Defaults: []string{"v"}},
 		{Action: "undo", Description: "undo batch", Defaults: []string{"u"}},
+		{Action: "redo", Description: "redo batch", Defaults: []string{"ctrl+r"}},
 		{Action: "rename_file", Description: "rename file", Defaults: []string{"R", "f2"}},
 		{Action: "new_folder", Description: "new folder", Defaults: []string{"N"}},
 		{Action: "new_file", Description: "new file", Defaults: []string{"F"}},
@@ -123,6 +124,7 @@ var screens = []Screen{
 		{Action: "rename", Description: "batch rename", Defaults: []string{"n"}},
 		{Action: "move", Description: "batch move", Defaults: []string{"v"}},
 		{Action: "undo", Description: "undo last batch", Defaults: []string{"u"}},
+		{Action: "redo", Description: "redo last batch", Defaults: []string{"ctrl+r"}},
 	}},
 	{Name: "temp", Bindings: []Binding{
 		{Action: "scan", Description: "start scan", Defaults: []string{"enter", "s"}},
@@ -145,6 +147,7 @@ var screens = []Screen{
 		{Action: "rename", Description: "batch rename", Defaults: []string{"n"}},
 		{Action: "move", Description: "batch move", Defaults: []string{"v"}},
 		{Action: "undo", Description: "undo last batch", Defaults: []string{"u"}},
+		{Action: "redo", Description: "redo last batch", Defaults: []string{"ctrl+r"}},
 	}},
 	{Name: "stats", Bindings: []Binding{
 		{Action: "scan", Description: "start scan", Defaults: []string{"enter", "s"}},

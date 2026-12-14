@@ -213,6 +213,53 @@ func TestPlanMoveApplyAndUndo(t *testing.T) {
 			t.Fatalf("restore missing %s: %v", item, err)
 		}
 	}
+	redone, err := result.Redo()
+	if err != nil {
+		t.Fatalf("Redo: %v", err)
+	}
+	if len(redone.Done) != 2 {
+		t.Fatalf("redone = %d, want 2", len(redone.Done))
+	}
+	if _, err := os.Stat(filepath.Join(root, "1", "a.txt")); err != nil {
+		t.Fatalf("redone file missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "1", "folder", "inner.txt")); err != nil {
+		t.Fatalf("redone directory missing: %v", err)
+	}
+}
+
+func TestMoveRedoRefusesReappearedTarget(t *testing.T) {
+	root := t.TempDir()
+	source := filepath.Join(root, "a.txt")
+	writeFile(t, source, "alpha")
+	plan, err := PlanMove([]string{source}, MoveOptions{
+		Root: root,
+		Rules: []MoveRule{{
+			Pattern: "*", Destination: "1/", CreateDirs: true,
+		}},
+	}, time.Now())
+	if err != nil {
+		t.Fatalf("PlanMove: %v", err)
+	}
+	result, err := plan.Apply(false)
+	if err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+	if err := result.Undo(); err != nil {
+		t.Fatalf("Undo: %v", err)
+	}
+	blocker := filepath.Join(root, "1", "a.txt")
+	writeFile(t, blocker, "blocker")
+	redone, err := result.Redo()
+	if err == nil {
+		t.Fatal("redo overwrote a reappeared target")
+	}
+	if len(redone.Done) != 0 {
+		t.Fatalf("partial result = %+v", redone)
+	}
+	if data, readErr := os.ReadFile(blocker); readErr != nil || string(data) != "blocker" {
+		t.Fatalf("blocker changed: %q, %v", data, readErr)
+	}
 }
 
 func TestPlanMoveRuleValidation(t *testing.T) {

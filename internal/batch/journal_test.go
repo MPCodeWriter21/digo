@@ -113,3 +113,42 @@ func TestWriteKeepsNewestJournals(t *testing.T) {
 		t.Fatalf("journals = %d, want %d", len(journals), DefaultJournalKeep)
 	}
 }
+
+func TestUndoneJournalsRoundTripAndClear(t *testing.T) {
+	store := Store{Dir: t.TempDir()}
+	now := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
+	applied := Journal{
+		ID: NewJournalID(now), Command: "batch rename",
+		CreatedAt: now.UTC().Format(time.RFC3339), Root: "/data",
+		Entries: []JournalEntry{{Old: "/data/a", New: "/data/b"}},
+	}
+	undone := Journal{
+		ID: NewJournalID(now.Add(time.Second)), Command: "batch move",
+		CreatedAt: now.UTC().Format(time.RFC3339), Root: "/data",
+		Entries: []JournalEntry{{Old: "/data/c", New: "/data/d"}}, Undone: true,
+	}
+	for _, journal := range []Journal{applied, undone} {
+		if err := store.Write(journal); err != nil {
+			t.Fatalf("Write: %v", err)
+		}
+	}
+
+	loaded, err := store.Load(undone.ID)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if !loaded.Undone {
+		t.Fatal("the undone mark did not survive the round trip")
+	}
+
+	if err := store.ClearUndone(); err != nil {
+		t.Fatalf("ClearUndone: %v", err)
+	}
+	journals, err := store.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(journals) != 1 || journals[0].ID != applied.ID || journals[0].Undone {
+		t.Fatalf("journals after clear = %#v", journals)
+	}
+}

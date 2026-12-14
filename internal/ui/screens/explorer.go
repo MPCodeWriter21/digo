@@ -81,6 +81,7 @@ type explorerState struct {
 	pasteBox   *pasteDialog
 	lastRename *batch.Result
 	lastMove   *batch.MoveResult
+	redo       batchRedo
 
 	clipboard clipboardState
 	pasting   bool
@@ -228,7 +229,7 @@ func (e FileExplorer) Bindings() []HelpBinding {
 		{Group: "Selection", Keys: HelpKeys(keys, "explorer", "copy_path", "copy_selected"), Description: "copy path(s)"},
 		{Group: "Files", Keys: HelpKeys(keys, "explorer", "copy_files", "cut_files", "paste"), Description: "copy / cut / paste files"},
 		{Group: "Files", Keys: HelpKeys(keys, "explorer", "rename_file", "new_folder", "new_file"), Description: "rename / new folder / new file"},
-		{Group: "Files", Keys: HelpKeys(keys, "explorer", "rename", "move", "undo"), Description: "batch rename / move / undo"},
+		{Group: "Files", Keys: HelpKeys(keys, "explorer", "rename", "move", "undo", "redo"), Description: "batch rename / move / undo / redo"},
 		{Group: "Files", Keys: HelpKeys(keys, "explorer", "delete"), Description: "delete selected"},
 		{Group: "Files", Keys: HelpKeys(keys, "explorer", "edit", "info"), Description: "edit / file info"},
 		{Group: "Files", Keys: HelpKeys(keys, "explorer", "reveal"), Description: "reveal in the file manager"},
@@ -533,6 +534,8 @@ func (e FileExplorer) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		return e.openMoveDialog()
 	case "u":
 		return e.undoRename()
+	case "ctrl+r":
+		return e.redoRename()
 	case "R", "f2":
 		return e.startSingleRename()
 	case "N":
@@ -714,6 +717,8 @@ func (e FileExplorer) finishRename() (Screen, tea.Cmd) {
 	if len(dialog.result.Done) > 0 {
 		result := dialog.result
 		state.lastRename = &result
+		state.lastMove = nil
+		state.redo.clear()
 		state.selected = make(map[string]struct{})
 	}
 	state.err = dialog.applyErr
@@ -753,6 +758,7 @@ func (e FileExplorer) finishMove() (Screen, tea.Cmd) {
 		result := dialog.result
 		state.lastMove = &result
 		state.lastRename = nil
+		state.redo.clear()
 		state.selected = make(map[string]struct{})
 	}
 	state.err = dialog.applyErr
@@ -767,35 +773,41 @@ func (e FileExplorer) finishMove() (Screen, tea.Cmd) {
 
 func (e FileExplorer) undoRename() (Screen, tea.Cmd) {
 	state := e.state
-	if state.lastMove != nil && len(state.lastMove.Done) > 0 {
-		count := len(state.lastMove.Done)
-		if err := state.lastMove.Undo(); err != nil {
-			state.err = err
-			state.status = "Undo failed: " + err.Error()
-			return e, state.refresh()
-		}
-		state.lastMove = nil
-		state.err = nil
-		state.selected = make(map[string]struct{})
-		command := state.refresh()
-		state.status = fmt.Sprintf("Restored %d original %s.", count, plural(count, "path", "paths"))
-		return e, command
-	}
-	if state.lastRename == nil || len(state.lastRename.Done) == 0 {
+	outcome := undoBatch(&state.lastRename, &state.lastMove, &state.redo)
+	if !outcome.Performed {
 		state.status = "No batch operation to undo."
 		return e, nil
 	}
-	count := len(state.lastRename.Done)
-	if err := state.lastRename.Undo(); err != nil {
-		state.err = err
-		state.status = "Undo failed: " + err.Error()
-		return e, state.refresh()
+	command := state.refresh()
+	if outcome.Err != nil {
+		state.err = outcome.Err
+		state.status = "Undo failed: " + outcome.Err.Error()
+		return e, command
 	}
-	state.lastRename = nil
 	state.err = nil
 	state.selected = make(map[string]struct{})
+	state.status = fmt.Sprintf("Restored %d original %s. Press ctrl+r to redo.",
+		outcome.Count, plural(outcome.Count, batchWord(outcome.Kind), batchWords(outcome.Kind)))
+	return e, command
+}
+
+func (e FileExplorer) redoRename() (Screen, tea.Cmd) {
+	state := e.state
+	outcome := redoBatch(&state.lastRename, &state.lastMove, &state.redo)
+	if !outcome.Performed {
+		state.status = "No batch operation to redo."
+		return e, nil
+	}
 	command := state.refresh()
-	state.status = fmt.Sprintf("Restored %d original %s.", count, plural(count, "name", "names"))
+	state.selected = make(map[string]struct{})
+	if outcome.Err != nil {
+		state.err = outcome.Err
+		state.status = fmt.Sprintf("Redo stopped after %d changes: %v", outcome.Count, outcome.Err)
+		return e, command
+	}
+	state.err = nil
+	state.status = fmt.Sprintf("Redid %d %s. Press u to undo.",
+		outcome.Count, plural(outcome.Count, batchWord(outcome.Kind), batchWords(outcome.Kind)))
 	return e, command
 }
 

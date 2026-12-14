@@ -45,13 +45,20 @@ target, or the target is another marked entry. No policy overwrites silently.
 `auto-suffix` appends ` (2)`, ` (3)`, and so on until the target is free.
 
 Press `a` to apply. The popup closes and the listing or scan reloads. Press
-`u` to undo the last batch rename for the rest of the session. A partial run
-can be undone as well; entries that were never renamed are unaffected.
+`u` to undo the last batch rename for the rest of the session and `ctrl+r` to
+redo it. A partial run can be undone as well; entries that were never renamed
+are unaffected. A new applied batch clears the redo history, so redo never
+skips over a newer change.
+
+A tall popup keeps its title and action bar pinned. The body scrolls with
+`pgup`/`pgdown`, `ctrl+home`/`ctrl+end`, or the mouse wheel, and the footer
+shows the visible row range. See [KEYBINDINGS.md](KEYBINDINGS.md) for the full
+key list.
 
 The CLI exposes the same planner through `digo -c batch rename` and
 `digo -c batch move`. Applied CLI runs write a JSON journal under the OS state
-directory, so `digo -c batch undo` can reverse a run from a later process. See
-[CLI.md](CLI.md).
+directory, so `digo -c batch undo` can reverse a run from a later process, and
+`digo -c batch redo` applies it again. See [CLI.md](CLI.md).
 
 ## Move
 
@@ -95,6 +102,6 @@ before it runs. Destinations shared by selected entries are always refused, so
 two sources never land on one path by accident.
 
 `m` applies the plan. After a successful or partial move the screen reloads,
-and `u` moves the completed entries back for the rest of the session. A
-cross-device move falls back to a copy, verifies the copied tree, and only then
-removes the source.
+`u` moves the completed entries back for the rest of the session, and `ctrl+r`
+redoes them. A cross-device move falls back to a copy, verifies the copied tree,
+and only then removes the source.

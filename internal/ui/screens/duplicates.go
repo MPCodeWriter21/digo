@@ -146,6 +146,7 @@ type duplicateState struct {
 	moveBox    *moveDialog
 	lastRename *batch.Result
 	lastMove   *batch.MoveResult
+	redo       batchRedo
 	info       *infoPanel
 	menu       *ContextMenu
 }
@@ -192,7 +193,7 @@ func (d DuplicateFinder) Bindings() []HelpBinding {
 		{Keys: HelpKeys(keys, "duplicates", "next_group", "previous_group"), Description: "next / prev"},
 		{Keys: HelpKeys(keys, "duplicates", "reveal", "info"), Description: "reveal / file info"},
 		{Keys: HelpKeys(keys, "duplicates", "reveal_in_explorer"), Description: "show in the Explorer"},
-		{Keys: HelpKeys(keys, "duplicates", "rename", "move", "undo"), Description: "batch rename / move / undo last batch"},
+		{Keys: HelpKeys(keys, "duplicates", "rename", "move", "undo", "redo"), Description: "batch rename / move / undo / redo"},
 		{Keys: HelpKeys(keys, "duplicates", "delete"), Description: "delete selected"},
 		{Keys: HelpKeys(keys, "duplicates", "rules"), Description: "edit duplicate rules"},
 		{Keys: HelpKeys(keys, "duplicates", "scope"), Description: "files / directories / both"},
@@ -403,6 +404,8 @@ func (d DuplicateFinder) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		return d.openMoveDialog()
 	case "u":
 		return d.undoRename()
+	case "ctrl+r":
+		return d.redoRename()
 	case "m", "min":
 		return d.openMinSizeDialog()
 	case "R", "rules":
@@ -593,6 +596,8 @@ func (d DuplicateFinder) finishRename() (Screen, tea.Cmd) {
 	if len(dialog.result.Done) > 0 {
 		result := dialog.result
 		state.lastRename = &result
+		state.lastMove = nil
+		state.redo.clear()
 		state.selected = make(map[string]struct{})
 	}
 	state.err = dialog.applyErr
@@ -628,6 +633,7 @@ func (d DuplicateFinder) finishMove() (Screen, tea.Cmd) {
 		result := dialog.result
 		state.lastMove = &result
 		state.lastRename = nil
+		state.redo.clear()
 		state.selected = make(map[string]struct{})
 	}
 	state.err = dialog.applyErr
@@ -640,28 +646,40 @@ func (d DuplicateFinder) finishMove() (Screen, tea.Cmd) {
 
 func (d DuplicateFinder) undoRename() (Screen, tea.Cmd) {
 	state := d.state
-	if state.lastMove != nil && len(state.lastMove.Done) > 0 {
-		if err := state.lastMove.Undo(); err != nil {
-			state.err = err
-			return d, d.startScan()
-		}
-		state.lastMove = nil
-		state.err = nil
-		state.selected = make(map[string]struct{})
-		return d, d.startScan()
-	}
-	if state.lastRename == nil || len(state.lastRename.Done) == 0 {
+	outcome := undoBatch(&state.lastRename, &state.lastMove, &state.redo)
+	if !outcome.Performed {
 		state.status = "No batch operation to undo."
 		return d, nil
 	}
-	if err := state.lastRename.Undo(); err != nil {
-		state.err = err
-		return d, d.startScan()
+	command := d.startScan()
+	if outcome.Err != nil {
+		state.err = outcome.Err
+		state.status = "Undo failed: " + outcome.Err.Error()
+		return d, command
 	}
-	state.lastRename = nil
 	state.err = nil
-	state.selected = make(map[string]struct{})
-	return d, d.startScan()
+	state.status = fmt.Sprintf("Restored %d original %s. Press ctrl+r to redo.",
+		outcome.Count, plural(outcome.Count, batchWord(outcome.Kind), batchWords(outcome.Kind)))
+	return d, command
+}
+
+func (d DuplicateFinder) redoRename() (Screen, tea.Cmd) {
+	state := d.state
+	outcome := redoBatch(&state.lastRename, &state.lastMove, &state.redo)
+	if !outcome.Performed {
+		state.status = "No batch operation to redo."
+		return d, nil
+	}
+	command := d.startScan()
+	if outcome.Err != nil {
+		state.err = outcome.Err
+		state.status = fmt.Sprintf("Redo stopped after %d changes: %v", outcome.Count, outcome.Err)
+		return d, command
+	}
+	state.err = nil
+	state.status = fmt.Sprintf("Redid %d %s. Press u to undo.",
+		outcome.Count, plural(outcome.Count, batchWord(outcome.Kind), batchWords(outcome.Kind)))
+	return d, command
 }
 
 func (d DuplicateFinder) handleDialogKey(key tea.KeyMsg) (Screen, tea.Cmd) {

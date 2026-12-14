@@ -73,6 +73,20 @@ func TestExplorerBatchMoveRulesAndUndo(t *testing.T) {
 			t.Fatalf("undo did not restore %s: %v", item, err)
 		}
 	}
+
+	screen, _ = screen.Update(tea.KeyMsg{Type: tea.KeyCtrlR})
+	finder = screen.(FileExplorer)
+	if finder.state.lastMove == nil || len(finder.state.lastMove.Done) != 2 {
+		t.Fatalf("redo result = %+v", finder.state.lastMove)
+	}
+	for _, item := range []string{
+		filepath.Join(root, "1", "1_alpha.txt"),
+		filepath.Join(root, "2", "2_beta.txt"),
+	} {
+		if _, err := os.Stat(item); err != nil {
+			t.Fatalf("redo did not reapply the move to %s: %v", item, err)
+		}
+	}
 }
 
 func TestMoveDialogReordersAndEditsRules(t *testing.T) {

@@ -70,6 +70,30 @@ func TestBatchRenamePlansThenAppliesAndUndoes(t *testing.T) {
 		t.Fatalf("undo did not restore the original: %v", err)
 	}
 
+	code, stdout, stderr = runCLI(t, "-c", "batch", "list", "--json")
+	if code != ExitOK {
+		t.Fatalf("list after undo exit = %d (stderr %q)", code, stderr)
+	}
+	if list := decodeData[batchListData](t, stdout); list.Total != 1 || !list.Journals[0].Undone {
+		t.Fatalf("list after undo = %#v", list)
+	}
+
+	code, stdout, stderr = runCLI(t, "-c", "batch", "redo", "--json")
+	if code != ExitOK {
+		t.Fatalf("redo exit = %d (stderr %q)", code, stderr)
+	}
+	if redo := decodeData[batchRedoData](t, stdout); redo.Redone != 2 || len(redo.Errors) != 0 {
+		t.Fatalf("redo = %#v", redo)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "pre-a.txt")); err != nil {
+		t.Fatalf("redo did not reapply the rename: %v", err)
+	}
+
+	code, _, stderr = runCLI(t, "-c", "batch", "redo")
+	if code != ExitRuntime || !strings.Contains(stderr, "no undone journals") {
+		t.Fatalf("empty redo exit = %d (stderr %q)", code, stderr)
+	}
+
 	code, _, stderr = runCLI(t, "-c", "batch", "undo")
 	if code != ExitRuntime || !strings.Contains(stderr, "no undo journals") {
 		t.Fatalf("empty undo exit = %d (stderr %q)", code, stderr)
@@ -77,6 +101,39 @@ func TestBatchRenamePlansThenAppliesAndUndoes(t *testing.T) {
 	code, _, stderr = runCLI(t, "-c", "batch", "undo", "--id", "missing")
 	if code != ExitRuntime || !strings.Contains(stderr, "not found") {
 		t.Fatalf("missing id exit = %d (stderr %q)", code, stderr)
+	}
+}
+
+func TestNewApplyEndsTheRedoChain(t *testing.T) {
+	useBatchState(t)
+	dir := t.TempDir()
+	first := filepath.Join(dir, "a.txt")
+	second := filepath.Join(dir, "b.txt")
+	mustWrite(t, first, []byte("x"))
+	mustWrite(t, second, []byte("x"))
+
+	code, _, stderr := runCLI(t, "-c", "batch", "rename", first, "--prefix", "pre-", "--apply")
+	if code != ExitOK {
+		t.Fatalf("first apply exit = %d (stderr %q)", code, stderr)
+	}
+	code, _, stderr = runCLI(t, "-c", "batch", "undo")
+	if code != ExitOK {
+		t.Fatalf("undo exit = %d (stderr %q)", code, stderr)
+	}
+	code, _, stderr = runCLI(t, "-c", "batch", "rename", second, "--prefix", "pre-", "--apply")
+	if code != ExitOK {
+		t.Fatalf("second apply exit = %d (stderr %q)", code, stderr)
+	}
+
+	code, _, stderr = runCLI(t, "-c", "batch", "redo")
+	if code != ExitRuntime || !strings.Contains(stderr, "no undone journals") {
+		t.Fatalf("redo across a newer batch exit = %d (stderr %q)", code, stderr)
+	}
+	if _, err := os.Stat(first); err != nil {
+		t.Fatalf("redo changed the restored file: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "pre-b.txt")); err != nil {
+		t.Fatalf("second apply missing: %v", err)
 	}
 }
 

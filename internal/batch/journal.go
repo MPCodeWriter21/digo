@@ -34,6 +34,9 @@ type Journal struct {
 	CreatedAt string         `json:"created_at"`
 	Root      string         `json:"root"`
 	Entries   []JournalEntry `json:"entries"`
+	// Undone marks a journal that batch undo reversed. batch redo applies it
+	// again and clears the mark.
+	Undone bool `json:"undone"`
 }
 
 // EntryCount returns the number of recorded changes.
@@ -130,6 +133,24 @@ func (s Store) Load(id string) (Journal, error) {
 		journal.ID = id
 	}
 	return parseJournal(journal)
+}
+
+// ClearUndone removes the journals that can still be redone. A new applied
+// batch calls it so redo never crosses a newer change.
+func (s Store) ClearUndone() error {
+	journals, err := s.List()
+	if err != nil {
+		return err
+	}
+	for _, journal := range journals {
+		if !journal.Undone {
+			continue
+		}
+		if err := s.Remove(journal.ID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Remove deletes one journal.

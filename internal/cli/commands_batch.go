@@ -16,7 +16,7 @@ import (
 func (a *App) newBatchCommands() []*cobra.Command {
 	command := &cobra.Command{
 		Use:   "batch",
-		Short: "Plan, apply, and undo bulk renames and moves",
+		Short: "Plan, apply, undo, and redo bulk renames and moves",
 		Args:  noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return cmd.Help()
@@ -26,6 +26,7 @@ func (a *App) newBatchCommands() []*cobra.Command {
 		a.newBatchRenameCommand(),
 		a.newBatchMoveCommand(),
 		a.newBatchUndoCommand(),
+		a.newBatchRedoCommand(),
 		a.newBatchListCommand(),
 		a.newBatchPruneCommand(),
 	)
@@ -238,6 +239,10 @@ func saveJournal(journal batch.Journal) (string, error) {
 	}
 	store, err := batch.DefaultStore()
 	if err != nil {
+		return "", err
+	}
+	// A new applied batch ends the redo chain.
+	if err := store.ClearUndone(); err != nil {
 		return "", err
 	}
 	if err := store.Write(journal); err != nil {
@@ -534,13 +539,18 @@ func (a *App) newBatchUndoCommand() *cobra.Command {
 			if undoErr != nil {
 				data.Undone = 0
 				data.Errors = append(data.Errors, undoErr.Error())
-			} else if err := store.Remove(journal.ID); err != nil {
-				data.Errors = append(data.Errors, err.Error())
+			} else {
+				// Keep the journal marked so batch redo can apply it again.
+				journal.Undone = true
+				if err := store.Write(journal); err != nil {
+					data.Errors = append(data.Errors, err.Error())
+				}
 			}
 
 			if !a.flags.JSON {
 				if len(data.Errors) == 0 {
 					a.printer.Summary("Undid %d changes from %s (%s)", data.Undone, data.ID, data.Command)
+					a.printer.Notice("Redo with: digo -c batch redo --id %s", data.ID)
 				} else {
 					a.printer.Notice("undo %s: %s", data.ID, strings.Join(data.Errors, "; "))
 				}
@@ -564,6 +574,75 @@ func (a *App) newBatchUndoCommand() *cobra.Command {
 	return command
 }
 
+// ---------------------------------------------------------------------------
+// batch redo
+
+type batchRedoData struct {
+	ID      string   `json:"id"`
+	Command string   `json:"command"`
+	Redone  int      `json:"redone"`
+	Errors  []string `json:"errors"`
+}
+
+func (a *App) newBatchRedoCommand() *cobra.Command {
+	var id string
+	command := &cobra.Command{
+		Use:   "redo",
+		Short: "Redo the newest undone batch, or a specific run",
+		Args:  noArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			store, err := batch.DefaultStore()
+			if err != nil {
+				return runtimef("%v", err)
+			}
+			journal, err := selectUndoneJournal(store, id)
+			if err != nil {
+				return err
+			}
+			remaining, redoErr := redoJournal(journal)
+			data := batchRedoData{
+				ID: journal.ID, Command: journal.Command,
+				Redone: journal.EntryCount() - remaining.EntryCount(),
+				Errors: make([]string, 0),
+			}
+			if redoErr != nil {
+				data.Errors = append(data.Errors, redoErr.Error())
+				// A partial run keeps the rest for another redo.
+				if remaining.EntryCount() > 0 && remaining.EntryCount() < journal.EntryCount() {
+					if err := store.Write(remaining); err != nil {
+						data.Errors = append(data.Errors, err.Error())
+					}
+				}
+			} else if err := store.Remove(journal.ID); err != nil {
+				data.Errors = append(data.Errors, err.Error())
+			}
+
+			if !a.flags.JSON {
+				if len(data.Errors) == 0 {
+					a.printer.Summary("Redid %d changes from %s (%s)", data.Redone, data.ID, data.Command)
+				} else {
+					a.printer.Notice("redo %s: %s", data.ID, strings.Join(data.Errors, "; "))
+				}
+			}
+			if a.flags.JSON {
+				issues := make([]schema.Issue, 0, len(data.Errors))
+				for _, message := range data.Errors {
+					issues = append(issues, schema.Issue{Op: "redo", Path: journal.Root, Message: message})
+				}
+				if err := a.printer.Emit("batch redo", journal.Root, data, issues); err != nil {
+					return err
+				}
+			}
+			if len(data.Errors) > 0 {
+				return &ExitError{Code: ExitRuntime, Err: errors.New(data.Errors[0]), Reported: true}
+			}
+			return nil
+		},
+	}
+	command.Flags().StringVar(&id, "id", "", "redo this undone journal id instead of the newest")
+	return command
+}
+
 func selectJournal(store batch.Store, id string) (batch.Journal, error) {
 	if strings.TrimSpace(id) != "" {
 		journal, err := store.Load(strings.TrimSpace(id))
@@ -573,25 +652,62 @@ func selectJournal(store batch.Store, id string) (batch.Journal, error) {
 		if err != nil {
 			return batch.Journal{}, runtimef("%v", err)
 		}
+		if journal.Undone {
+			return batch.Journal{}, runtimef("journal %q is already undone; use batch redo", journal.ID)
+		}
 		return journal, nil
 	}
 	journals, err := store.List()
 	if err != nil {
 		return batch.Journal{}, runtimef("%v", err)
 	}
-	if len(journals) == 0 {
-		return batch.Journal{}, runtimef("no undo journals")
+	for _, journal := range journals {
+		if !journal.Undone {
+			return journal, nil
+		}
 	}
-	return journals[0], nil
+	return batch.Journal{}, runtimef("no undo journals to undo")
 }
 
-func undoJournal(journal batch.Journal) error {
+func selectUndoneJournal(store batch.Store, id string) (batch.Journal, error) {
+	if strings.TrimSpace(id) != "" {
+		journal, err := store.Load(strings.TrimSpace(id))
+		if errors.Is(err, batch.ErrJournalNotFound) {
+			return batch.Journal{}, runtimef("undo journal %q not found", id)
+		}
+		if err != nil {
+			return batch.Journal{}, runtimef("%v", err)
+		}
+		if !journal.Undone {
+			return batch.Journal{}, runtimef("journal %q is not undone; use batch undo", journal.ID)
+		}
+		return journal, nil
+	}
+	journals, err := store.List()
+	if err != nil {
+		return batch.Journal{}, runtimef("%v", err)
+	}
+	for _, journal := range journals {
+		if journal.Undone {
+			return journal, nil
+		}
+	}
+	return batch.Journal{}, runtimef("no undone journals to redo")
+}
+
+// journalChanges splits a journal into the rename and move shapes.
+func journalChanges(journal batch.Journal) ([]batch.Change, []batch.MoveChange) {
 	entries := make([]batch.Change, 0, len(journal.Entries))
 	moves := make([]batch.MoveChange, 0, len(journal.Entries))
 	for _, entry := range journal.Entries {
 		entries = append(entries, batch.Change{Old: entry.Old, New: entry.New})
 		moves = append(moves, batch.MoveChange{Old: entry.Old, New: entry.New})
 	}
+	return entries, moves
+}
+
+func undoJournal(journal batch.Journal) error {
+	entries, moves := journalChanges(journal)
 	switch journal.Command {
 	case "batch rename":
 		return batch.Result{Done: entries}.Undo()
@@ -599,6 +715,25 @@ func undoJournal(journal batch.Journal) error {
 		return batch.MoveResult{Done: moves}.Undo()
 	default:
 		return fmt.Errorf("unknown journal command %q", journal.Command)
+	}
+}
+
+// redoJournal applies the journal again. On a partial run it returns the
+// entries that still need a redo, so a retry can finish them.
+func redoJournal(journal batch.Journal) (batch.Journal, error) {
+	entries, moves := journalChanges(journal)
+	remaining := journal
+	switch journal.Command {
+	case "batch rename":
+		result, err := batch.Result{Done: entries}.Redo()
+		remaining.Entries = journal.Entries[len(result.Done):]
+		return remaining, err
+	case "batch move":
+		result, err := batch.MoveResult{Done: moves}.Redo()
+		remaining.Entries = journal.Entries[len(result.Done):]
+		return remaining, err
+	default:
+		return remaining, fmt.Errorf("unknown journal command %q", journal.Command)
 	}
 }
 
@@ -611,6 +746,7 @@ type batchJournalData struct {
 	CreatedAt string `json:"created_at"`
 	Root      string `json:"root"`
 	Entries   int    `json:"entries"`
+	Undone    bool   `json:"undone,omitempty"`
 }
 
 type batchListData struct {
@@ -636,7 +772,7 @@ func (a *App) newBatchListCommand() *cobra.Command {
 			for _, journal := range journals {
 				data.Journals = append(data.Journals, batchJournalData{
 					ID: journal.ID, Command: journal.Command, CreatedAt: journal.CreatedAt,
-					Root: journal.Root, Entries: journal.EntryCount(),
+					Root: journal.Root, Entries: journal.EntryCount(), Undone: journal.Undone,
 				})
 			}
 			if !a.flags.JSON {
@@ -645,12 +781,16 @@ func (a *App) newBatchListCommand() *cobra.Command {
 				} else {
 					rows := make([][]string, 0, len(data.Journals))
 					for _, journal := range data.Journals {
+						status := "applied"
+						if journal.Undone {
+							status = "undone"
+						}
 						rows = append(rows, []string{
 							journal.ID, journal.Command, journal.CreatedAt,
-							fmt.Sprintf("%d", journal.Entries), journal.Root,
+							fmt.Sprintf("%d", journal.Entries), status, journal.Root,
 						})
 					}
-					_ = a.printer.Table([]string{"ID", "Command", "Created", "Entries", "Root"}, rows)
+					_ = a.printer.Table([]string{"ID", "Command", "Created", "Entries", "Status", "Root"}, rows)
 					a.printer.Summary("%d journals", data.Total)
 				}
 			}

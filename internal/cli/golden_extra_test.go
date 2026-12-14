@@ -131,6 +131,16 @@ func TestGoldenBatchUndo(t *testing.T) {
 	writeGolden(t, "batch-undo.golden.json", envelope)
 }
 
+func TestGoldenBatchRedo(t *testing.T) {
+	data := batchRedoData{
+		ID: "20261213-123456-abcd1234", Command: "batch rename", Redone: 2,
+		Errors: []string{},
+	}
+	envelope := fixedEnvelope("batch redo", data)
+	envelope.Root = ""
+	writeGolden(t, "batch-redo.golden.json", envelope)
+}
+
 func TestGoldenConfigPayloads(t *testing.T) {
 	path := configPathData{
 		ReadPath:  "/home/user/.config/digo/config.toml",

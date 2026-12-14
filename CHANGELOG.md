@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--force` is set, and supports `--to DIR` for items with unknown origins.
   `trash empty` needs `--yes` when stdin is not a terminal. See
   [docs/CLI.md](docs/CLI.md).
-- The batch commands: `batch rename`, `batch move`, `batch undo`,
+- The batch commands: `batch rename`, `batch move`, `batch undo`, `batch redo`,
   `batch list`, and `batch prune`. Rename supports regex, literal, prefix,
   suffix, and numbering transforms. Move applies ordered glob or regex rules
   with destination templates and an optional parent-directory creation. Both
@@ -27,6 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   mode-0600 JSON journal under the new `platform.UserStateDir` path, and the
   newest 50 are kept. Undo reverses a run from a separate process, and partial
   apply results are still journaled. See [docs/CLI.md](docs/CLI.md).
+- Batch redo in the TUI and CLI. `ctrl+r` redoes the last batch rename or move
+  in the Explorer, Duplicates, and Temp files screens; a partial failure keeps
+  the finished part as the last operation and retries the rest. `batch redo`
+  applies the newest undone journal (`--id` picks one), and a new applied run
+  deletes the undone journals so redo never skips a newer change. Journals now
+  carry an `undone` flag and `batch list` shows the status.
 - The mutation commands: `mkdir`, `touch`, `rename`, `copy`, `move`, and
   `delete`. Every command supports `--dry-run`. Transfers refuse existing
   destinations unless `--force` is set. `delete` moves paths to the OS trash by

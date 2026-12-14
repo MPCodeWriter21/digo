@@ -539,6 +539,25 @@ func (r MoveResult) Undo() error {
 	return errors.Join(problems...)
 }
 
+// Redo reapplies the recorded moves in order. A partial run returns the moves
+// that ran with the error, so the rest stay recoverable.
+func (r MoveResult) Redo() (MoveResult, error) {
+	var result MoveResult
+	for _, change := range r.Done {
+		if err := os.MkdirAll(filepath.Dir(change.New), 0o755); err != nil {
+			return result, fmt.Errorf("create %s: %w", filepath.Dir(change.New), err)
+		}
+		if _, err := os.Lstat(change.New); err == nil {
+			return result, fmt.Errorf("refusing to overwrite %s", filepath.Base(change.New))
+		}
+		if err := movePath(change.Old, change.New); err != nil {
+			return result, fmt.Errorf("move %s: %w", filepath.Base(change.Old), err)
+		}
+		result.Done = append(result.Done, change)
+	}
+	return result, nil
+}
+
 // movePath renames and falls back to a verified copy and delete when the
 // rename crosses filesystems.
 func movePath(source, destination string) error {

@@ -240,6 +240,50 @@ func TestApplyAndUndo(t *testing.T) {
 			t.Fatalf("restored path missing %s: %v", path, err)
 		}
 	}
+	redone, err := result.Redo()
+	if err != nil {
+		t.Fatalf("Redo: %v", err)
+	}
+	if len(redone.Done) != 3 {
+		t.Fatalf("redone = %d, want 3", len(redone.Done))
+	}
+	for _, path := range []string{
+		filepath.Join(root, "new-a.txt"),
+		filepath.Join(root, "new-b.txt"),
+		filepath.Join(root, "new-old-dir"),
+	} {
+		if _, err := os.Stat(path); err != nil {
+			t.Fatalf("redone path missing %s: %v", path, err)
+		}
+	}
+}
+
+func TestRedoRefusesReappearedTarget(t *testing.T) {
+	root := t.TempDir()
+	a := filepath.Join(root, "a.txt")
+	writeFile(t, a, "a")
+	plan, err := PlanRename(paths(a), RenameOptions{Root: root, Prefix: "new-"})
+	if err != nil {
+		t.Fatalf("PlanRename: %v", err)
+	}
+	result, err := plan.Apply()
+	if err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+	if err := result.Undo(); err != nil {
+		t.Fatalf("Undo: %v", err)
+	}
+	writeFile(t, filepath.Join(root, "new-a.txt"), "blocker")
+	redone, err := result.Redo()
+	if err == nil {
+		t.Fatal("redo overwrote a reappeared target")
+	}
+	if len(redone.Done) != 0 {
+		t.Fatalf("partial result = %+v", redone)
+	}
+	if data, readErr := os.ReadFile(filepath.Join(root, "new-a.txt")); readErr != nil || string(data) != "blocker" {
+		t.Fatalf("blocker changed: %q, %v", data, readErr)
+	}
 }
 
 func TestPlanDeduplicatesPaths(t *testing.T) {

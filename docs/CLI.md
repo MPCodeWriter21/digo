@@ -29,7 +29,7 @@ of the surface is listed in [Planned commands](#planned-commands).
 | `mkdir`, `touch`, `rename`, `copy`, `move`, `delete` | Available |
 | `dupes --keep ... --apply` | Available |
 | `batch rename`, `batch move` | Available |
-| `batch undo`, `batch list`, `batch prune` | Available |
+| `batch undo`, `batch redo`, `batch list`, `batch prune` | Available |
 | `config show`, `config path`, `config validate`, `config get`, `config set`, `config edit` | Available |
 | `open`, `reveal`, `edit`, `shell`, `clip` | Available |
 | `trash list`, `trash restore`, `trash empty` | Available |
@@ -288,9 +288,13 @@ keeps the original name. `--create-dirs` creates missing parents.
 ### Undo
 
 Every applied run writes a JSON journal under the OS state directory
-(`digo/undo`). The newest 50 are kept. `batch undo` reverses the newest run;
-`--id` picks one. `batch list` shows the journals and `batch prune --keep N`
-deletes older ones. An undone journal is removed.
+(`digo/undo`). The newest 50 are kept. `batch undo` reverses the newest
+applied run and marks its journal as undone; `--id` picks one. `batch redo`
+applies the newest undone journal again and removes it; `--id` picks one. A
+partially failed redo keeps the remaining entries for the next attempt. A new
+applied batch deletes the undone journals, so redo never skips a newer change.
+`batch list` shows the journals and their status; `batch prune --keep N`
+deletes older ones.
 
 ## Configuration commands
 
@@ -402,6 +406,7 @@ digo -c batch rename *.txt --prefix "draft-" --apply
 digo -c batch move *.log --rule "*.log=logs/${name}${ext}" --create-dirs --apply
 digo -c batch list --json
 digo -c batch undo
+digo -c batch redo
 digo -c config path
 digo -c config set analysis.workers 4
 digo -c config validate --json

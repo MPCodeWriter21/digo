@@ -1,0 +1,12 @@
+{
+  "schema": "digo.cli/v1",
+  "command": "batch redo",
+  "generated_at": "2026-12-13T12:34:56Z",
+  "data": {
+    "id": "20261213-123456-abcd1234",
+    "command": "batch rename",
+    "redone": 2,
+    "errors": []
+  },
+  "errors": []
+}

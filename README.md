@@ -29,7 +29,7 @@ with previews, batch operations, and safe trash-backed deletion.
 ## What it does
 
 - **Explorer** — browse, sort, filter, preview, and inspect files; rename,
-  move, copy, and delete in batches with undo.
+  move, copy, and delete in batches with undo and redo.
 - **Overview** — one walk of a tree that reports the biggest files, duplicate
   groups, temp files, type breakdown, and special directories.
 - **Duplicate finder** — size and sample comparison by default; full hash or

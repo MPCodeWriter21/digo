@@ -84,6 +84,7 @@ type tempState struct {
 	moveBox    *moveDialog
 	lastRename *batch.Result
 	lastMove   *batch.MoveResult
+	redo       batchRedo
 	info       *infoPanel
 	menu       *ContextMenu
 }
@@ -123,7 +124,7 @@ func (t TempFinder) Bindings() []HelpBinding {
 		{Keys: HelpKeys(keys, "temp", "next_group", "previous_group"), Description: "next / prev"},
 		{Keys: HelpKeys(keys, "temp", "reveal", "info"), Description: "reveal / file info"},
 		{Keys: HelpKeys(keys, "temp", "reveal_in_explorer"), Description: "show in the Explorer"},
-		{Keys: HelpKeys(keys, "temp", "rename", "move", "undo"), Description: "batch rename / move / undo last batch"},
+		{Keys: HelpKeys(keys, "temp", "rename", "move", "undo", "redo"), Description: "batch rename / move / undo / redo"},
 		{Keys: HelpKeys(keys, "temp", "delete"), Description: "delete selected"},
 	}
 }
@@ -304,6 +305,8 @@ func (t TempFinder) handleKey(key tea.KeyMsg) (Screen, tea.Cmd) {
 		return t.openMoveDialog()
 	case "u":
 		return t.undoRename()
+	case "ctrl+r":
+		return t.redoRename()
 	}
 	return t, nil
 }
@@ -584,6 +587,8 @@ func (t TempFinder) finishRename() (Screen, tea.Cmd) {
 	if len(dialog.result.Done) > 0 {
 		result := dialog.result
 		state.lastRename = &result
+		state.lastMove = nil
+		state.redo.clear()
 		state.selected = make(map[string]struct{})
 	}
 	state.err = dialog.applyErr
@@ -619,6 +624,7 @@ func (t TempFinder) finishMove() (Screen, tea.Cmd) {
 		result := dialog.result
 		state.lastMove = &result
 		state.lastRename = nil
+		state.redo.clear()
 		state.selected = make(map[string]struct{})
 	}
 	state.err = dialog.applyErr
@@ -631,28 +637,40 @@ func (t TempFinder) finishMove() (Screen, tea.Cmd) {
 
 func (t TempFinder) undoRename() (Screen, tea.Cmd) {
 	state := t.state
-	if state.lastMove != nil && len(state.lastMove.Done) > 0 {
-		if err := state.lastMove.Undo(); err != nil {
-			state.err = err
-			return t, t.startScan()
-		}
-		state.lastMove = nil
-		state.err = nil
-		state.selected = make(map[string]struct{})
-		return t, t.startScan()
-	}
-	if state.lastRename == nil || len(state.lastRename.Done) == 0 {
+	outcome := undoBatch(&state.lastRename, &state.lastMove, &state.redo)
+	if !outcome.Performed {
 		state.status = "No batch operation to undo."
 		return t, nil
 	}
-	if err := state.lastRename.Undo(); err != nil {
-		state.err = err
-		return t, t.startScan()
+	command := t.startScan()
+	if outcome.Err != nil {
+		state.err = outcome.Err
+		state.status = "Undo failed: " + outcome.Err.Error()
+		return t, command
 	}
-	state.lastRename = nil
 	state.err = nil
-	state.selected = make(map[string]struct{})
-	return t, t.startScan()
+	state.status = fmt.Sprintf("Restored %d original %s. Press ctrl+r to redo.",
+		outcome.Count, plural(outcome.Count, batchWord(outcome.Kind), batchWords(outcome.Kind)))
+	return t, command
+}
+
+func (t TempFinder) redoRename() (Screen, tea.Cmd) {
+	state := t.state
+	outcome := redoBatch(&state.lastRename, &state.lastMove, &state.redo)
+	if !outcome.Performed {
+		state.status = "No batch operation to redo."
+		return t, nil
+	}
+	command := t.startScan()
+	if outcome.Err != nil {
+		state.err = outcome.Err
+		state.status = fmt.Sprintf("Redo stopped after %d changes: %v", outcome.Count, outcome.Err)
+		return t, command
+	}
+	state.err = nil
+	state.status = fmt.Sprintf("Redid %d %s. Press u to undo.",
+		outcome.Count, plural(outcome.Count, batchWord(outcome.Kind), batchWords(outcome.Kind)))
+	return t, command
 }
 
 func (t TempFinder) confirmDelete() (Screen, tea.Cmd) {

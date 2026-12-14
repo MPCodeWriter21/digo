@@ -41,6 +41,7 @@ func (t TempFinder) tempContextMenu(x, y int) *ContextMenu {
 		{ID: "rename", Label: "Batch rename", Section: "Actions", Shortcut: menuKey(keys, "temp", "rename"), Disabled: !hasFocus && selected == 0},
 		{ID: "move", Label: "Batch move", Shortcut: menuKey(keys, "temp", "move"), Disabled: !hasFocus && selected == 0},
 		{ID: "undo", Label: "Undo last batch", Shortcut: menuKey(keys, "temp", "undo"), Disabled: !undoable},
+		{ID: "redo", Label: "Redo last batch", Shortcut: menuKey(keys, "temp", "redo"), Disabled: !state.redo.available()},
 		{ID: "delete", Label: "Delete", Section: "Danger", Shortcut: menuKey(keys, "temp", "delete"), Danger: true, Disabled: !hasFocus && selected == 0},
 	}
 	return NewContextMenu(title, x, y, items)
@@ -101,6 +102,8 @@ func (t TempFinder) runMenuAction(id string) (Screen, tea.Cmd) {
 		return t.openMoveDialog()
 	case "undo":
 		return t.undoRename()
+	case "redo":
+		return t.redoRename()
 	case "delete":
 		return t.openDeleteDialog()
 	}

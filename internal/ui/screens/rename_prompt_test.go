@@ -5,8 +5,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/MPCodeWriter21/digo-tui/internal/batch"
 )
 
 func TestExplorerBatchRenameAndUndo(t *testing.T) {
@@ -61,6 +64,18 @@ func TestExplorerBatchRenameAndUndo(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "trip.jpg")); !os.IsNotExist(err) {
 		t.Fatal("renamed file still exists after undo")
 	}
+
+	screen, _ = screen.Update(tea.KeyMsg{Type: tea.KeyCtrlR})
+	finder = screen.(FileExplorer)
+	if finder.state.lastRename == nil || len(finder.state.lastRename.Done) != 1 {
+		t.Fatalf("redo result = %+v", finder.state.lastRename)
+	}
+	if _, err := os.Stat(filepath.Join(root, "trip.jpg")); err != nil {
+		t.Fatalf("redo did not reapply the rename: %v", err)
+	}
+	if _, err := os.Stat(oldPath); !os.IsNotExist(err) {
+		t.Fatal("the old name reappeared after redo")
+	}
 }
 
 func TestExplorerBatchRenameConflictAborts(t *testing.T) {
@@ -91,5 +106,49 @@ func TestExplorerBatchRenameConflictAborts(t *testing.T) {
 	}
 	if _, err := os.Stat(source); err != nil {
 		t.Fatalf("source disappeared: %v", err)
+	}
+}
+
+func TestExplorerUndoUsesTheNewestBatch(t *testing.T) {
+	root := t.TempDir()
+	movedFile := filepath.Join(root, "a.txt")
+	renamedFile := filepath.Join(root, "b.txt")
+	writeExplorerFile(t, movedFile, "a")
+	writeExplorerFile(t, renamedFile, "b")
+
+	screen := NewExplorer(ExplorerOptions{Root: root})
+	finder := screen.(FileExplorer)
+
+	plan, err := batch.PlanMove([]string{movedFile}, batch.MoveOptions{
+		Root:  root,
+		Rules: []batch.MoveRule{{Pattern: "*", Destination: "sub/", CreateDirs: true}},
+	}, time.Now())
+	if err != nil {
+		t.Fatalf("PlanMove: %v", err)
+	}
+	moved, err := plan.Apply(false)
+	if err != nil {
+		t.Fatalf("Apply move: %v", err)
+	}
+	finder.state.lastMove = &moved
+
+	dialog := newRenameDialog(root, []string{renamedFile})
+	dialog.pattern = "b"
+	dialog.replacement = "c"
+	dialog.rebuild()
+	dialog.result, dialog.applyErr = dialog.plan.Apply()
+	finder.state.rename = dialog
+	screen, _ = finder.finishRename()
+	finder = screen.(FileExplorer)
+	if finder.state.lastMove != nil {
+		t.Fatal("a newer rename kept the older move on the undo slot")
+	}
+
+	_, _ = screen.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'u'}})
+	if _, err := os.Stat(renamedFile); err != nil {
+		t.Fatalf("undo reversed the older move instead of the newer rename: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "sub", "a.txt")); err != nil {
+		t.Fatalf("undo also reversed the older move: %v", err)
 	}
 }

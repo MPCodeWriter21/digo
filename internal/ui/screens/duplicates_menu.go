@@ -42,6 +42,7 @@ func (d DuplicateFinder) duplicateContextMenu(x, y int) *ContextMenu {
 		{ID: "rename", Label: "Batch rename", Section: "Actions", Shortcut: menuKey(keys, "duplicates", "rename"), Disabled: !hasFocus && len(state.selected) == 0},
 		{ID: "move", Label: "Batch move", Shortcut: menuKey(keys, "duplicates", "move"), Disabled: !hasFocus && len(state.selected) == 0},
 		{ID: "undo", Label: "Undo last batch", Shortcut: menuKey(keys, "duplicates", "undo"), Disabled: !undoable},
+		{ID: "redo", Label: "Redo last batch", Shortcut: menuKey(keys, "duplicates", "redo"), Disabled: !state.redo.available()},
 		{ID: "delete", Label: "Delete", Section: "Danger", Shortcut: menuKey(keys, "duplicates", "delete"), Danger: true, Disabled: !hasFocus && len(state.selected) == 0},
 	}
 	return NewContextMenu(title, x, y, items)
@@ -96,6 +97,8 @@ func (d DuplicateFinder) runMenuAction(id string) (Screen, tea.Cmd) {
 		return d.openMoveDialog()
 	case "undo":
 		return d.undoRename()
+	case "redo":
+		return d.redoRename()
 	case "delete":
 		return d.openDeleteDialog()
 	}

@@ -174,6 +174,7 @@ are the keys you replace when you add a `[keys.<screen>]` entry.
 | `rename` | `n` | batch rename |
 | `move` | `v` | batch move |
 | `undo` | `u` | undo batch |
+| `redo` | `ctrl+r` | redo the undone batch |
 | `rename_file` | `R`, `f2` | rename file |
 | `new_folder` | `N` | new folder |
 | `new_file` | `F` | new file |
@@ -245,6 +246,7 @@ are the keys you replace when you add a `[keys.<screen>]` entry.
 | `rename` | `n` | batch rename |
 | `move` | `v` | batch move |
 | `undo` | `u` | undo last batch |
+| `redo` | `ctrl+r` | redo the undone batch |
 
 #### `temp`
 
@@ -270,6 +272,7 @@ are the keys you replace when you add a `[keys.<screen>]` entry.
 | `rename` | `n` | batch rename |
 | `move` | `v` | batch move |
 | `undo` | `u` | undo last batch |
+| `redo` | `ctrl+r` | redo the undone batch |
 
 #### `stats`
 
@@ -383,7 +386,7 @@ the keymap and cannot be rebound:
 | `a` | Open the analysis menu |
 | `O` | Open the full Overview tab and scan the focused directory |
 | `n` / `v` | Batch rename / move selected entries or the cursor entry |
-| `u` | Undo the last batch rename or move |
+| `u` / `ctrl+r` | Undo / redo the last batch rename or move |
 | `d` / `delete` | Delete selected entries |
 | `.` / `H` | Toggle hidden entries |
 | `s` / `S` | Cycle sort / reverse order |
@@ -444,7 +447,7 @@ info panel. See [OVERVIEW.md](OVERVIEW.md).
 | `o` / `i` | Reveal the focused file / open file info |
 | `ctrl+o` | Show the focused file or directory copy in the Explorer |
 | `n` / `v` | Batch rename / move selected files, or the focused group |
-| `u` | Undo the last batch rename or move |
+| `u` / `ctrl+r` | Undo / redo the last batch rename or move |
 | `d` / `delete` | Delete selected files |
 
 The rule editor keys are fixed:
@@ -487,7 +490,7 @@ The rule editor keys are fixed:
 | `o` / `i` | Reveal the focused item / open file info |
 | `ctrl+o` | Show the focused item in the Explorer |
 | `n` / `v` | Batch rename / move selected items, or the focused category |
-| `u` | Undo the last batch rename or move |
+| `u` / `ctrl+r` | Undo / redo the last batch rename or move |
 | `d` / `delete` | Delete selected items |
 
 ## Settings
