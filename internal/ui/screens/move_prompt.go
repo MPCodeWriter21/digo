@@ -10,6 +10,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/MPCodeWriter21/digo-tui/internal/batch"
+	"github.com/MPCodeWriter21/digo-tui/internal/ui/input"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
 
@@ -38,7 +39,8 @@ type moveDialog struct {
 	field  int
 
 	editing bool
-	input   string
+	input   input.Model
+	scroll  popupScroll
 
 	plan             batch.MovePlan
 	planErr          error
@@ -71,6 +73,9 @@ func (d *moveDialog) rebuild() {
 func (d *moveDialog) handleKey(key tea.KeyMsg) renameAction {
 	if d.editing {
 		return d.handleEditKey(key)
+	}
+	if d.scroll.handleKey(key) {
+		return renameActionNone
 	}
 	switch key.String() {
 	case "esc":
@@ -123,36 +128,26 @@ func (d *moveDialog) handleEditKey(key tea.KeyMsg) renameAction {
 	switch key.String() {
 	case "esc":
 		d.editing = false
-		d.input = ""
+		d.input.Clear()
 		d.status = "Edit cancelled."
 		return renameActionNone
 	case "enter":
 		switch d.field {
 		case moveFieldPattern:
-			d.rules[d.cursor].Pattern = d.input
+			d.rules[d.cursor].Pattern = d.input.Value()
 		case moveFieldDestination:
-			d.rules[d.cursor].Destination = d.input
+			d.rules[d.cursor].Destination = d.input.Value()
 		}
 		d.editing = false
-		d.input = ""
+		d.input.Clear()
 		d.rebuild()
 		d.status = "Preview updated."
 		return renameActionNone
-	case "backspace":
-		if d.input != "" {
-			runes := []rune(d.input)
-			d.input = string(runes[:len(runes)-1])
-		}
-	case "ctrl+u":
-		d.input = ""
-	default:
-		switch key.Type {
-		case tea.KeyRunes:
-			d.input += string(key.Runes)
-		case tea.KeySpace:
-			d.input += " "
-		}
 	}
+	if d.scroll.handleKey(key) {
+		return renameActionNone
+	}
+	d.input.HandleKey(key)
 	return renameActionNone
 }
 
@@ -167,6 +162,7 @@ func (d *moveDialog) moveRule(delta int) {
 	if d.cursor >= len(d.rules) {
 		d.cursor = len(d.rules) - 1
 	}
+	d.scroll.follow(d.cursor)
 }
 
 func (d *moveDialog) cycleKind() {
@@ -203,6 +199,7 @@ func (d *moveDialog) addRule() {
 		Name: "Rule " + strconv.Itoa(len(d.rules)+1), Kind: batch.RuleGlob, Pattern: "*", CreateDirs: true,
 	})
 	d.cursor = len(d.rules) - 1
+	d.scroll.follow(d.cursor)
 	d.rebuild()
 	d.status = "Rule added. Edit its pattern and destination."
 }
@@ -219,6 +216,7 @@ func (d *moveDialog) removeRule() {
 	if d.cursor >= len(d.rules) {
 		d.cursor = len(d.rules) - 1
 	}
+	d.scroll.follow(d.cursor)
 	d.rebuild()
 	d.status = "Rule removed."
 }
@@ -230,6 +228,7 @@ func (d *moveDialog) reorderRule(delta int) {
 	}
 	d.rules[d.cursor], d.rules[target] = d.rules[target], d.rules[d.cursor]
 	d.cursor = target
+	d.scroll.follow(d.cursor)
 	d.rebuild()
 	d.status = "Rule order changed. The first match wins."
 }
@@ -238,9 +237,9 @@ func (d *moveDialog) startEdit() {
 	d.editing = true
 	switch d.field {
 	case moveFieldPattern:
-		d.input = d.rules[d.cursor].Pattern
+		d.input.Set(d.rules[d.cursor].Pattern)
 	case moveFieldDestination:
-		d.input = d.rules[d.cursor].Destination
+		d.input.Set(d.rules[d.cursor].Destination)
 	default:
 		d.editing = false
 		d.status = "This field is changed with enter or space."
@@ -291,27 +290,15 @@ func (d *moveDialog) view(styles theme.Styles, width, height int) string {
 	}
 	textWidth := maxInt(16, boxWidth-4)
 
-	lines := []string{
+	head := []string{
 		styles.Title.Render("Batch move"),
 		styles.Muted.Render(truncatePlain(fmt.Sprintf(
 			"%d selected  ·  policy %s  ·  first match wins", len(d.paths), d.policy), textWidth)),
 		"",
 	}
 
-	ruleBudget := len(d.rules)
-	if ruleBudget > 6 {
-		ruleBudget = 6
-	}
-	start := 0
-	if d.cursor >= ruleBudget {
-		start = d.cursor - ruleBudget + 1
-	}
-	end := start + ruleBudget
-	if end > len(d.rules) {
-		end = len(d.rules)
-	}
-	for index := start; index < end; index++ {
-		rule := d.rules[index]
+	body := make([]string, 0, len(d.rules)+len(d.plan.Changes)+8)
+	for index, rule := range d.rules {
 		prefix := "  "
 		style := styles.Body
 		if index == d.cursor {
@@ -325,10 +312,10 @@ func (d *moveDialog) view(styles theme.Styles, width, height int) string {
 		}
 		line := fmt.Sprintf("%d. %-5s  %-24s → %-24s %s",
 			index+1, kind, rule.Pattern, rule.Destination, create)
-		lines = append(lines, prefix+style.Render(truncatePlain(line, textWidth)))
+		body = append(body, prefix+style.Render(truncatePlain(line, textWidth)))
 	}
 	if len(d.rules) == 0 {
-		lines = append(lines, styles.Warning.Render("No rules. Press a to add one."))
+		body = append(body, styles.Warning.Render("No rules. Press a to add one."))
 	}
 
 	if len(d.rules) > 0 {
@@ -346,30 +333,26 @@ func (d *moveDialog) view(styles theme.Styles, width, height int) string {
 			value = onOff(rule.CreateDirs)
 		}
 		if d.editing {
-			value = d.input + "_"
+			value = d.input.View(maxInt(8, textWidth-2))
 		}
-		lines = append(lines, styles.Muted.Render(truncatePlain(
+		body = append(body, styles.Muted.Render(truncatePlain(
 			fmt.Sprintf("Field: %s · left/right changes field · enter edits", fieldLabel), textWidth)),
 			styles.Body.Render(truncatePlain("  "+value, textWidth)))
 	}
 
-	lines = append(lines, "")
+	body = append(body, "")
 	switch {
 	case d.planErr != nil:
-		lines = append(lines, styles.Error.Render(truncatePlain(d.planErr.Error(), textWidth)))
+		body = append(body, styles.Error.Render(truncatePlain(d.planErr.Error(), textWidth)))
 	case d.plan.Conflicts() > 0:
-		lines = append(lines, styles.Warning.Render(truncatePlain(
+		body = append(body, styles.Warning.Render(truncatePlain(
 			fmt.Sprintf("%d conflicts or invalid destinations", d.plan.Conflicts()), textWidth)))
 	default:
-		lines = append(lines, styles.Muted.Render(truncatePlain(
+		body = append(body, styles.Muted.Render(truncatePlain(
 			fmt.Sprintf("%d entries, %d unmatched", len(d.plan.Changes), len(d.plan.Unmatched())), textWidth)))
 	}
 
-	lines = append(lines, styles.Muted.Bold(true).Render("Preview"))
-	previewBudget := height - len(lines) - 6
-	if previewBudget < 1 {
-		previewBudget = 1
-	}
+	body = append(body, styles.Muted.Bold(true).Render("Preview"))
 	groups := make(map[int][]batch.MoveChange, len(d.rules)+1)
 	for _, change := range d.plan.Changes {
 		key := change.Rule
@@ -378,9 +361,7 @@ func (d *moveDialog) view(styles theme.Styles, width, height int) string {
 		}
 		groups[key] = append(groups[key], change)
 	}
-	shown := 0
-	total := len(d.plan.Changes)
-	renderChange := func(change batch.MoveChange) int {
+	renderChange := func(change batch.MoveChange) {
 		marker := "  "
 		style := styles.Muted
 		reason := ""
@@ -406,49 +387,44 @@ func (d *moveDialog) view(styles theme.Styles, width, height int) string {
 			next = "(stays)"
 		}
 		line := "  " + old + "  →  " + next + reason
-		lines = append(lines, marker+style.Render(truncatePlain(line, maxInt(12, width-6))))
-		return 1
+		body = append(body, marker+style.Render(truncatePlain(line, maxInt(12, width-6))))
 	}
-	appendGroup := func(label string, changes []batch.MoveChange) bool {
+	appendGroup := func(label string, changes []batch.MoveChange) {
 		if len(changes) == 0 {
-			return true
+			return
 		}
-		if shown >= previewBudget {
-			return false
-		}
-		lines = append(lines, styles.Muted.Bold(true).Render(truncatePlain("  "+label, textWidth)))
+		body = append(body, styles.Muted.Bold(true).Render(truncatePlain("  "+label, textWidth)))
 		for _, change := range changes {
-			if shown >= previewBudget {
-				return false
-			}
-			shown += renderChange(change)
+			renderChange(change)
 		}
-		return true
 	}
 	for index, rule := range d.rules {
 		label := rule.Name
 		if label == "" {
 			label = "Rule " + strconv.Itoa(index+1)
 		}
-		if !appendGroup(label, groups[index]) {
-			break
-		}
+		appendGroup(label, groups[index])
 	}
 	appendGroup("Unmatched", groups[-1])
-	if shown < total {
-		lines = append(lines, styles.Muted.Render(truncatePlain(
-			fmt.Sprintf("  … and %d more", total-shown), textWidth)))
-	}
 
+	footLines := 4
 	if d.status != "" {
-		lines = append(lines, "", styles.Warning.Render(truncatePlain(d.status, textWidth)))
+		footLines++
 	}
-	hints := "enter edit  ←/→ field  a add  x remove  [ ] reorder  p policy  m move  esc cancel"
-	lines = append(lines, "", styles.Muted.Render(truncatePlain(hints, textWidth)))
-	if len(lines) > maxInt(1, height-4) {
-		lines = lines[:maxInt(1, height-4)]
+	d.scroll.measure(len(body), height-2-len(head)-footLines)
+
+	foot := make([]string, 0, 6)
+	foot = append(foot, styles.Muted.Render(truncatePlain(d.scroll.label(), textWidth)))
+	if d.status != "" {
+		foot = append(foot, styles.Warning.Render(truncatePlain(d.status, textWidth)))
 	}
+	hints := "enter edit  ←/→ field  pgup/pgdown scroll  a add  x remove  [ ] reorder  p policy  m move  esc cancel"
+	foot = append(foot, styles.Muted.Render(truncatePlain(hints, textWidth)), "")
 	bar, _ := renderActionBar(styles, moveDialogActions, textWidth, "")
-	lines = append(lines, "", bar)
+	foot = append(foot, bar)
+
+	lines := append([]string(nil), head...)
+	lines = append(lines, d.scroll.window(body)...)
+	lines = append(lines, foot...)
 	return styles.Popup.Width(boxWidth).Render(strings.Join(lines, "\n"))
 }

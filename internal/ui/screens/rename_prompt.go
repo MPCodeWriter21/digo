@@ -9,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/MPCodeWriter21/digo-tui/internal/batch"
+	"github.com/MPCodeWriter21/digo-tui/internal/ui/input"
 	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
 )
 
@@ -59,7 +60,8 @@ type renameDialog struct {
 
 	cursor  int
 	editing bool
-	input   string
+	input   input.Model
+	scroll  popupScroll
 
 	plan     batch.Plan
 	planErr  error
@@ -106,6 +108,9 @@ func (d *renameDialog) handleKey(key tea.KeyMsg) renameAction {
 	if d.editing {
 		return d.handleEditKey(key)
 	}
+	if d.scroll.handleKey(key) {
+		return renameActionNone
+	}
 
 	switch key.String() {
 	case "esc":
@@ -146,7 +151,7 @@ func (d *renameDialog) handleEditKey(key tea.KeyMsg) renameAction {
 	switch key.String() {
 	case "esc":
 		d.editing = false
-		d.input = ""
+		d.input.Clear()
 		d.status = "Edit cancelled."
 		return renameActionNone
 	case "enter":
@@ -155,25 +160,15 @@ func (d *renameDialog) handleEditKey(key tea.KeyMsg) renameAction {
 			return renameActionNone
 		}
 		d.editing = false
-		d.input = ""
+		d.input.Clear()
 		d.rebuild()
 		d.status = "Preview updated."
 		return renameActionNone
-	case "backspace":
-		if d.input != "" {
-			runes := []rune(d.input)
-			d.input = string(runes[:len(runes)-1])
-		}
-	case "ctrl+u":
-		d.input = ""
-	default:
-		switch key.Type {
-		case tea.KeyRunes:
-			d.input += string(key.Runes)
-		case tea.KeySpace:
-			d.input += " "
-		}
 	}
+	if d.scroll.handleKey(key) {
+		return renameActionNone
+	}
+	d.input.HandleKey(key)
 	return renameActionNone
 }
 
@@ -185,6 +180,7 @@ func (d *renameDialog) move(delta int) {
 	if d.cursor >= int(renameFieldCount) {
 		d.cursor = int(renameFieldCount) - 1
 	}
+	d.scroll.follow(d.cursor)
 }
 
 func (d *renameDialog) fieldIsChoice() bool {
@@ -241,19 +237,19 @@ func (d *renameDialog) startEdit() {
 	d.editing = true
 	switch field {
 	case renameFieldPattern:
-		d.input = d.pattern
+		d.input.Set(d.pattern)
 	case renameFieldReplacement:
-		d.input = d.replacement
+		d.input.Set(d.replacement)
 	case renameFieldPrefix:
-		d.input = d.prefix
+		d.input.Set(d.prefix)
 	case renameFieldSuffix:
-		d.input = d.suffix
+		d.input.Set(d.suffix)
 	case renameFieldStart:
-		d.input = strconv.Itoa(d.numbering.Start)
+		d.input.Set(strconv.Itoa(d.numbering.Start))
 	case renameFieldStep:
-		d.input = strconv.Itoa(d.numbering.Step)
+		d.input.Set(strconv.Itoa(d.numbering.Step))
 	case renameFieldPadding:
-		d.input = strconv.Itoa(d.numbering.Padding)
+		d.input.Set(strconv.Itoa(d.numbering.Padding))
 	default:
 		d.editing = false
 		d.status = "This field is changed with left/right."
@@ -263,16 +259,16 @@ func (d *renameDialog) startEdit() {
 }
 
 func (d *renameDialog) commitEdit() error {
-	value := strings.TrimSpace(d.input)
+	value := strings.TrimSpace(d.input.Value())
 	switch renameField(d.cursor) {
 	case renameFieldPattern:
-		d.pattern = d.input
+		d.pattern = d.input.Value()
 	case renameFieldReplacement:
-		d.replacement = d.input
+		d.replacement = d.input.Value()
 	case renameFieldPrefix:
-		d.prefix = d.input
+		d.prefix = d.input.Value()
 	case renameFieldSuffix:
-		d.suffix = d.input
+		d.suffix = d.input.Value()
 	case renameFieldStart:
 		parsed, err := strconv.Atoi(value)
 		if err != nil || parsed < 0 {
@@ -377,25 +373,14 @@ func (d *renameDialog) view(styles theme.Styles, width, height int) string {
 	}
 	textWidth := maxInt(16, boxWidth-4)
 
-	lines := []string{
+	head := []string{
 		styles.Title.Render("Batch rename"),
 		styles.Muted.Render(truncatePlain(fmt.Sprintf("%d selected  ·  %s", len(d.paths), d.root), textWidth)),
 		"",
 	}
 
-	fieldBudget := 11
-	if height < 26 {
-		fieldBudget = 8
-	}
-	start := 0
-	if d.cursor >= fieldBudget {
-		start = d.cursor - fieldBudget + 1
-	}
-	end := start + fieldBudget
-	if end > int(renameFieldCount) {
-		end = int(renameFieldCount)
-	}
-	for index := start; index < end; index++ {
+	body := make([]string, 0, int(renameFieldCount)+len(d.plan.Changes)+6)
+	for index := 0; index < int(renameFieldCount); index++ {
 		field := renameField(index)
 		prefix := "  "
 		style := styles.Body
@@ -405,37 +390,29 @@ func (d *renameDialog) view(styles theme.Styles, width, height int) string {
 		}
 		value := d.value(field)
 		if index == d.cursor && d.editing {
-			value = d.input + "_"
+			value = d.input.View(maxInt(8, textWidth-16))
 		}
 		if value == "" {
 			value = "(empty)"
 		}
 		line := fmt.Sprintf("%-14s  %s", renameFieldLabels[index], value)
-		lines = append(lines, prefix+style.Render(truncatePlain(line, maxInt(8, width-4))))
+		body = append(body, prefix+style.Render(truncatePlain(line, maxInt(8, width-4))))
 	}
 
-	lines = append(lines, "")
+	body = append(body, "")
 	switch {
 	case d.planErr != nil:
-		lines = append(lines, styles.Error.Render(truncatePlain(d.planErr.Error(), textWidth)))
+		body = append(body, styles.Error.Render(truncatePlain(d.planErr.Error(), textWidth)))
 	case d.plan.Conflicts() > 0:
-		lines = append(lines, styles.Warning.Render(truncatePlain(
+		body = append(body, styles.Warning.Render(truncatePlain(
 			fmt.Sprintf("%d conflicts or invalid names", d.plan.Conflicts()), textWidth)))
 	default:
-		lines = append(lines, styles.Muted.Render(truncatePlain(
+		body = append(body, styles.Muted.Render(truncatePlain(
 			fmt.Sprintf("%d changes ready", len(d.plan.Changes)), textWidth)))
 	}
 
-	lines = append(lines, styles.Muted.Bold(true).Render("Preview"))
-	previewBudget := height - len(lines) - 5
-	if previewBudget < 1 {
-		previewBudget = 1
-	}
-	shown := 0
+	body = append(body, styles.Muted.Bold(true).Render("Preview"))
 	for _, change := range d.plan.Changes {
-		if shown >= previewBudget {
-			break
-		}
 		marker := "  "
 		style := styles.Muted
 		reason := ""
@@ -462,23 +439,30 @@ func (d *renameDialog) view(styles theme.Styles, width, height int) string {
 			next = "(unchanged)"
 		}
 		line := "  " + old + "  →  " + next + reason
-		lines = append(lines, marker+style.Render(truncatePlain(line, maxInt(12, width-6))))
-		shown++
+		body = append(body, marker+style.Render(truncatePlain(line, maxInt(12, width-6))))
 	}
-	if shown < len(d.plan.Changes) {
-		lines = append(lines, styles.Muted.Render(truncatePlain(
-			fmt.Sprintf("  … and %d more", len(d.plan.Changes)-shown), textWidth)))
+	if len(d.plan.Changes) == 0 {
+		body = append(body, styles.Muted.Render(truncatePlain("  no changes", textWidth)))
 	}
 
+	footLines := 4
 	if d.status != "" {
-		lines = append(lines, "", styles.Warning.Render(truncatePlain(d.status, textWidth)))
+		footLines++
 	}
-	hints := "enter edit/cycle  space toggle  left/right adjust  a apply  esc cancel"
-	lines = append(lines, "", styles.Muted.Render(truncatePlain(hints, textWidth)))
-	if len(lines) > maxInt(1, height-4) {
-		lines = lines[:maxInt(1, height-4)]
+	d.scroll.measure(len(body), height-2-len(head)-footLines)
+
+	foot := make([]string, 0, 6)
+	foot = append(foot, styles.Muted.Render(truncatePlain(d.scroll.label(), textWidth)))
+	if d.status != "" {
+		foot = append(foot, styles.Warning.Render(truncatePlain(d.status, textWidth)))
 	}
+	hints := "enter edit/cycle  space toggle  ←/→ adjust  pgup/pgdown scroll  a apply  esc cancel"
+	foot = append(foot, styles.Muted.Render(truncatePlain(hints, textWidth)), "")
 	bar, _ := renderActionBar(styles, renameDialogActions, textWidth, "")
-	lines = append(lines, "", bar)
+	foot = append(foot, bar)
+
+	lines := append([]string(nil), head...)
+	lines = append(lines, d.scroll.window(body)...)
+	lines = append(lines, foot...)
 	return styles.Popup.Width(boxWidth).Render(strings.Join(lines, "\n"))
 }

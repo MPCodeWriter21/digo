@@ -238,6 +238,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pasted text is sanitized before it enters a field. A line break and a tab
   become one space each and other control characters are dropped, so a paste
   matches typing and cannot store an invisible character in a file name.
+- Tall batch rename and move popups scroll their body with `pgup`/`pgdown`,
+  `ctrl+home`/`ctrl+end`, or the wheel. The title and action bar stay pinned and
+  the footer shows the visible row range.
 
 ## [1.0.0] - 2026-12-11
 

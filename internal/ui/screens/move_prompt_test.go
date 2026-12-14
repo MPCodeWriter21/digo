@@ -90,7 +90,7 @@ func TestMoveDialogReordersAndEditsRules(t *testing.T) {
 	}
 	dialog.field = moveFieldPattern
 	dialog.startEdit()
-	dialog.input = "*.txt"
+	dialog.input.Set("*.txt")
 	dialog.handleEditKey(tea.KeyMsg{Type: tea.KeyEnter})
 	if dialog.rules[0].Pattern != "*.txt" {
 		t.Fatalf("pattern = %q", dialog.rules[0].Pattern)
@@ -98,7 +98,7 @@ func TestMoveDialogReordersAndEditsRules(t *testing.T) {
 
 	dialog.field = moveFieldDestination
 	dialog.startEdit()
-	dialog.input = "archive/"
+	dialog.input.Set("archive/")
 	dialog.handleEditKey(tea.KeyMsg{Type: tea.KeyEnter})
 	if dialog.rules[0].Destination != "archive/" {
 		t.Fatalf("destination = %q", dialog.rules[0].Destination)

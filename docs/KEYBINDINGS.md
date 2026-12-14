@@ -335,6 +335,9 @@ the keymap and cannot be rebound:
   the context menu have fixed keys. The tables later in this document list them.
   Typing, `enter`, and `esc` always do their popup action even if the same key is
   bound elsewhere.
+- A tall rename or move popup keeps its title and action bar pinned. The body
+  scrolls with `pgup`/`pgdown`, `ctrl+home`/`ctrl+end`, or the wheel and shows
+  the visible row range in the footer.
 - While a terminal has the keyboard, every key goes to the shell. Only the
   configured `ctrl+` and `alt+` chords for the terminal actions are intercepted,
   plus the first key of `terminal_focus`, which always detaches. Keep that first
@@ -569,6 +572,32 @@ Pasted text is sanitized: a line break becomes one space, a tab becomes one
 space, and other control characters are dropped. A paste therefore stores the
 same value as typing it by hand, except for those substitutions. `enter`,
 `esc`, `tab`, and the screen shortcuts still do their normal action.
+
+## Batch rename and move popups
+
+The body scrolls independently of the title and action bar. When the body is
+taller than the terminal, the footer shows the visible row range and the
+scroll keys.
+
+| Key | Action |
+| --- | --- |
+| `up` / `down` or `j` / `k` | Move between fields or rules |
+| `g` / `G` or `home` / `end` | First / last field or rule |
+| `pgup` / `pgdown` | Scroll the body by one page |
+| `ctrl+home` / `ctrl+end` | Scroll to the first / last body row |
+| `enter` | Edit the field or cycle a choice |
+| `space` | Rename: toggle numbering. Move: toggle create-dirs |
+| `left` / `right` | Rename: adjust the choice or number. Move: change the field |
+| `h` / `l` | Move: change the focused field |
+| `a` | Rename: apply. Move: add a rule |
+| `x` | Move: remove the focused rule |
+| `[` / `]` | Move: reorder the focused rule |
+| `p` | Move: cycle the collision policy |
+| `m` | Move: apply |
+| `esc` | Cancel |
+
+The same text editing keys apply while a field is being edited; `enter`
+commits the edit and `esc` cancels it.
 
 ## Delete confirmation
 

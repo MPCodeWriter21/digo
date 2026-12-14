@@ -46,6 +46,9 @@ func (t TempFinder) HandleMouse(styles theme.Styles, width, height int, event Mo
 	}
 	if state.rename != nil {
 		box := state.rename.view(styles, width, height)
+		if popupWheel(&state.rename.scroll, box, width, height, event) {
+			return t, nil
+		}
 		if id, ok := actionBarHitBox(styles, renameDialogActions, box, width, height, event); ok {
 			switch id {
 			case "apply":
@@ -67,6 +70,9 @@ func (t TempFinder) HandleMouse(styles theme.Styles, width, height int, event Mo
 	}
 	if state.moveBox != nil {
 		box := state.moveBox.view(styles, width, height)
+		if popupWheel(&state.moveBox.scroll, box, width, height, event) {
+			return t, nil
+		}
 		if id, ok := actionBarHitBox(styles, moveDialogActions, box, width, height, event); ok {
 			switch id {
 			case "move":
