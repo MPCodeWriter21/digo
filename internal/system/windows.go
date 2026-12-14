@@ -189,33 +189,6 @@ func windowsDisks(data windowsInventory) []Disk {
 	return disks
 }
 
-func windowsHealth(data windowsInventory) HealthInfo {
-	health := HealthInfo{
-		TemperatureNote: "Windows exposes thermal zones through WMI only on some firmware, and usually only with administrator rights; none was read.",
-	}
-	for _, item := range data.PhysicalDisks {
-		if item.Name == "" && item.Health == "" {
-			continue
-		}
-		note := item.Media
-		if item.Status != "" {
-			note = strings.TrimSpace(note + " " + item.Status)
-		}
-		if item.Serial != "" {
-			note = strings.TrimSpace(note + " serial " + item.Serial)
-		}
-		health.SMART = append(health.SMART, SMARTStatus{
-			Device: item.Name,
-			Health: item.Health,
-			Note:   note,
-		})
-	}
-	if len(health.SMART) == 0 {
-		health.SMARTNote = "Windows reported no physical disk health status."
-	}
-	return health
-}
-
 func hostname() string {
 	name, err := os.Hostname()
 	if err != nil {

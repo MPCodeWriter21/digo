@@ -369,6 +369,35 @@ func parseWindowsInventory(text string) (windowsInventory, error) {
 	return data, nil
 }
 
+// windowsHealth maps the parsed inventory to the health view. It lives here
+// rather than in windows.go so every platform can test the mapping.
+func windowsHealth(data windowsInventory) HealthInfo {
+	health := HealthInfo{
+		TemperatureNote: "Windows exposes thermal zones through WMI only on some firmware, and usually only with administrator rights; none was read.",
+	}
+	for _, item := range data.PhysicalDisks {
+		if item.Name == "" && item.Health == "" {
+			continue
+		}
+		note := item.Media
+		if item.Status != "" {
+			note = strings.TrimSpace(note + " " + item.Status)
+		}
+		if item.Serial != "" {
+			note = strings.TrimSpace(note + " serial " + item.Serial)
+		}
+		health.SMART = append(health.SMART, SMARTStatus{
+			Device: item.Name,
+			Health: item.Health,
+			Note:   note,
+		})
+	}
+	if len(health.SMART) == 0 {
+		health.SMARTNote = "Windows reported no physical disk health status."
+	}
+	return health
+}
+
 func maxInt(left, right int) int {
 	if left > right {
 		return left

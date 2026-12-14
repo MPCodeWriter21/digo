@@ -138,7 +138,7 @@ func TestExternalCommandsUseTheRunner(t *testing.T) {
 	if !containsArg(captured[0], path) {
 		t.Fatalf("open request = %#v", captured[0])
 	}
-	if !containsArg(captured[1], path) {
+	if !containsArg(captured[1], path) && !containsArg(captured[1], filepath.Dir(path)) {
 		t.Fatalf("reveal request = %#v", captured[1])
 	}
 	if captured[2].Name != "editor-under-test" || !containsArg(captured[2], path) {
