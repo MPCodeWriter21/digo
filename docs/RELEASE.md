@@ -43,6 +43,12 @@ The `Release` workflow runs GoReleaser and creates a GitHub release with:
 
 The tag is annotated, so `git describe --tags` drives local build stamps.
 
+The repository uses the SHA-256 object format. `actions/checkout` always
+initializes a SHA-1 repository and cannot fetch it
+([actions/checkout#1843](https://github.com/actions/checkout/issues/1843)), so
+both workflows clone manually with `git init --object-format=sha256` followed
+by a fetch of `${GITHUB_REF}`. Keep that step when editing the workflows.
+
 ## Verify the release
 
 ```bash
