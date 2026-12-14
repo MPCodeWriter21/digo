@@ -398,6 +398,18 @@ func windowsHealth(data windowsInventory) HealthInfo {
 	return health
 }
 
+func parseUint(value string) uint64 {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return 0
+	}
+	number, err := strconv.ParseUint(value, 10, 64)
+	if err != nil {
+		return 0
+	}
+	return number
+}
+
 func maxInt(left, right int) int {
 	if left > right {
 		return left

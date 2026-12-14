@@ -1,10 +1,11 @@
+//go:build darwin || windows
+
 package system
 
 import (
 	"context"
 	"fmt"
 	"os/exec"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -34,18 +35,6 @@ func truncateNote(message string) string {
 		return message[:200] + "..."
 	}
 	return message
-}
-
-func parseUint(value string) uint64 {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return 0
-	}
-	number, err := strconv.ParseUint(value, 10, 64)
-	if err != nil {
-		return 0
-	}
-	return number
 }
 
 func firstNonEmpty(values ...string) string {
