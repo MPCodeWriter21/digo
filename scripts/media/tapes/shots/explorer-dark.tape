@@ -11,7 +11,7 @@ Set TypingSpeed 20ms
 Env TZ UTC
 
 Hide
-Type "Q:/digo.exe --config Q:/config/digo-dark.toml Q:/_demo/projects/aurora"
+Type "Q:/digo.exe --config Q:/config/digo-dark.toml Q:/_demo/projects/tigo"
 Enter
 Sleep 2s
 Show

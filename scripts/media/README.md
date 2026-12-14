@@ -1,12 +1,15 @@
 # Media generation
 
 The screenshots in `docs/assets/screenshots` and the demo video are generated
-from a synthetic file tree so they stay consistent and contain no real user
-data. Nothing here ships with the binary; this directory only feeds the README.
+from a reproducible demo tree so they stay consistent and contain no private
+user data. The showcase project is a pinned public checkout of Tigo; synthetic
+extras exercise duplicates, temp files, and statistics. Nothing here ships with
+the binary; this directory only feeds the README.
 
 ## Requirements
 
 - Go 1.27 or newer.
+- Network access: the generator downloads Tigo at a pinned commit.
 - [VHS](https://github.com/charmbracelet/vhs) 2.0 or newer, with `ttyd` and
   `ffmpeg` reachable as VHS requires.
 - `ffmpeg` and `ffprobe` on `PATH` for the video and poster frame.
@@ -20,7 +23,7 @@ data. Nothing here ships with the binary; this directory only feeds the README.
 scripts/media/
   generate.sh        build, demo tree, captures, video, verification
   tour.srt           caption text and timings for the video
-  demo/main.go       creates the synthetic tree
+  demo/main.go       creates the demo tree
   config/*.toml      one isolated config per captured theme
   tapes/tour.tape    the video tape
   tapes/shots/*.tape one tape per committed screenshot
@@ -42,7 +45,7 @@ Outputs:
 - `tmp/media/out/digo-demo.mp4` — 30 fps H.264 with burned-in captions, kept
   out of git; publish it as a release asset and link it from the README.
 - `tmp/media/out/digo-demo-poster.png` — first-frame poster for the video host.
-- `tmp/media/_demo/` — the synthetic tree, recreated on every run.
+- `tmp/media/_demo/` — the demo tree, recreated on every run.
 
 `tmp/` is gitignored. The script stops if an expected screenshot is missing or
 is not 1600x900.
@@ -52,7 +55,8 @@ is not 1600x900.
 1. `go build` puts the binary in `tmp/media`, and `demo/main.go` recreates the
    tree with fixed modification times (`2026-11-30T14:05:00Z`) so the captures
    are reproducible: duplicate groups, temp and backup files, empty files and
-   directories, mixed extensions, a synthetic project, and placeholder images.
+   directories, mixed extensions, the real Tigo sources, and placeholder
+   images.
 2. On Windows the script maps `Q:` to `tmp/media`, so the header shows
    `Q:\_demo` instead of a long absolute path. The tree is named `_demo` so
    the Go module walk skips it. The drive is unmapped on exit.
@@ -62,6 +66,13 @@ is not 1600x900.
 4. `ffmpeg` burns the captions from `tour.srt` with `drawtext` into the video.
    `subtitles`/`libass` cannot open files reliably on this Windows build, so
    the script parses the SRT itself and emits one `drawtext` filter per cue.
+
+## Showcase project
+
+`projects/tigo` is [Tigo](https://github.com/MPCodeWriter21/Tigo), MIT licensed,
+downloaded at commit `654a9827b28a300c1be7184bf456bf727530dd7d`. Its LICENSE file
+stays in the generated tree. Bump `tigoCommit` in `demo/main.go` to move the
+showcase to a newer commit.
 
 ## Adding or changing a capture
 

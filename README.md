@@ -170,8 +170,8 @@ make fmt       # gofmt
 make lint      # golangci-lint
 ```
 
-The README screenshots and the demo video are generated from the synthetic
-tree in `scripts/media`; see `scripts/media/README.md` to regenerate them.
+The README screenshots and the demo video are generated from the demo tree in
+`scripts/media`; see `scripts/media/README.md` to regenerate them.
 
 ## License
 

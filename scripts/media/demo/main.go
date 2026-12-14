@@ -3,6 +3,8 @@
 package main
 
 import (
+	"archive/tar"
+	"compress/gzip"
 	"flag"
 	"fmt"
 	"image"
@@ -10,13 +12,24 @@ import (
 	"image/draw"
 	"image/jpeg"
 	"image/png"
+	"io"
+	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
 )
 
-const demoTime = "2026-11-30T14:05:00Z"
+const (
+	demoTime = "2026-11-30T14:05:00Z"
+
+	// tigoCommit pins the real project copied into the demo tree. Tigo is a
+	// public MIT project by the same author, so the captures show real code
+	// without exposing private files.
+	tigoCommit = "654a9827b28a300c1be7184bf456bf727530dd7d"
+	tigoURL    = "https://codeload.github.com/MPCodeWriter21/Tigo/tar.gz/" + tigoCommit
+)
 
 func main() {
 	root := flag.String("root", "tmp/media/_demo", "directory to create")
@@ -65,17 +78,6 @@ func run(root string) error {
 
 func (d *demo) build() error {
 	for _, dir := range []string{
-		"projects/aurora/cmd/aurora",
-		"projects/aurora/internal/scan",
-		"projects/aurora/internal/report",
-		"projects/aurora/internal/app",
-		"projects/aurora/docs",
-		"projects/aurora/scripts",
-		"projects/aurora/assets",
-		"projects/aurora/bin",
-		"projects/aurora/.git",
-		"projects/aurora/.github/workflows",
-		"projects/atlas",
 		"photos/2025",
 		"photos/2024",
 		"photos/archive",
@@ -94,229 +96,21 @@ func (d *demo) build() error {
 		}
 	}
 
+	if err := d.fetchProject("projects/tigo", tigoURL); err != nil {
+		return err
+	}
+
 	files := map[string]string{
-		"projects/aurora/README.md": `# Aurora
-
-A small file inventory service used by the demo workspace.
-
-Aurora walks a directory tree, records every regular file with its size,
-and writes the inventory as JSON. It is intentionally small: one scanner,
-one reporter, and a command that wires them together.
-
-## Layout
-
-- ` + "`cmd/aurora`" + ` starts the HTTP server.
-- ` + "`internal/scan`" + ` walks a directory tree.
-- ` + "`internal/report`" + ` renders the results as JSON.
-- ` + "`internal/app`" + ` holds the request handlers.
-- ` + "`scripts/dev.sh`" + ` runs the tests and the server together.
-- ` + "`docs/guide.md`" + ` explains the configuration keys.
-
-## Development
-
-` + "```bash" + `
-go test ./...
-go run ./cmd/aurora --root .
-` + "```" + `
-
-The walker skips symbolic links and reports unreadable entries instead of
-failing the whole scan. Sizes are reported in bytes; the reporter leaves
-formatting to the client.
-
-## Output
-
-` + "```json" + `
-{
-  "root": ".",
-  "files": [
-    {"path": "README.md", "size": 357},
-    {"path": "go.mod", "size": 35}
-  ]
-}
-` + "```" + `
-
-## Notes
-
-The example data is synthetic. Nothing in this tree is a real user file.
-`,
-		"projects/aurora/LICENSE": `MIT License
-
-Copyright (c) 2026 Aurora contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction.
-`,
-		"projects/aurora/Makefile": `.PHONY: build test
-
-build:
-	go build -o bin/aurora ./cmd/aurora
-
-test:
-	go test ./...
-`,
-		"projects/aurora/docs/guide.md": "# Guide\n\nAurora reads one flag: `--root`. The default is the current directory.\n\nRun `go test ./...` before a change and keep the JSON shape stable.\n",
-		"projects/aurora/internal/app/server.go": `package app
-
-import (
-	"net/http"
-
-	"example.com/aurora/internal/scan"
-)
-
-// New returns the HTTP handler used by the demo server.
-func New(root string) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/inventory", func(w http.ResponseWriter, r *http.Request) {
-		result, err := scan.Walk(root)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		writeJSON(w, result)
-	})
-	return mux
-}
-`,
-		"projects/aurora/internal/app/respond.go": `package app
-
-import (
-	"encoding/json"
-	"net/http"
-)
-
-func writeJSON(w http.ResponseWriter, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(value)
-}
-`,
-		"projects/aurora/scripts/dev.sh": "#!/usr/bin/env sh\nset -eu\ngo test ./...\ngo run ./cmd/aurora --root .\n",
-		"projects/aurora/Dockerfile": `FROM golang:1.27 AS build
-WORKDIR /src
-COPY . .
-RUN go build -o /bin/aurora ./cmd/aurora
-
-FROM scratch
-COPY --from=build /bin/aurora /aurora
-ENTRYPOINT ["/aurora"]
-`,
-		"projects/aurora/go.sum": "",
-		"projects/aurora/CHANGELOG.md": `# Changelog
-
-## [Unreleased]
-
-### Added
-
-- JSON inventory output.
-- Unreadable entries are reported, not fatal.
-`,
-		"projects/aurora/coverage.out": "mode: set\nexample.com/aurora/internal/scan/scan.go:21.1,40.2 6 1\n",
-		"projects/aurora/go.mod": `module example.com/aurora
-
-go 1.27
-`,
-		"projects/aurora/main.go": `package main
-
-import (
-	"log"
-	"os"
-
-	"example.com/aurora/internal/report"
-	"example.com/aurora/internal/scan"
-)
-
-func main() {
-	root := "."
-	if len(os.Args) > 1 {
-		root = os.Args[1]
-	}
-	result, err := scan.Walk(root)
-	if err != nil {
-		log.Fatal(err)
-	}
-	if err := report.JSON(os.Stdout, result); err != nil {
-		log.Fatal(err)
-	}
-}
-`,
-		"projects/aurora/cmd/aurora/main.go": `package main
-
-import "fmt"
-
-func main() {
-	fmt.Println("aurora: demo command")
-}
-`,
-		"projects/aurora/internal/scan/scan.go": `package scan
-
-import (
-	"io/fs"
-	"path/filepath"
-)
-
-// Result is the inventory produced by Walk.
-type Result struct {
-	Root  string
-	Files []Entry
-}
-
-// Entry describes one regular file.
-type Entry struct {
-	Path string
-	Size int64
-}
-
-// Walk collects every regular file below root.
-func Walk(root string) (Result, error) {
-	result := Result{Root: root}
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if !entry.Type().IsRegular() {
-			return nil
-		}
-		info, err := entry.Info()
-		if err != nil {
-			return err
-		}
-		result.Files = append(result.Files, Entry{Path: path, Size: info.Size()})
-		return nil
-	})
-	return result, err
-}
-`,
-		"projects/aurora/internal/report/report.go": `package report
-
-import (
-	"encoding/json"
-	"io"
-
-	"example.com/aurora/internal/scan"
-)
-
-// JSON writes result as indented JSON.
-func JSON(w io.Writer, result scan.Result) error {
-	encoder := json.NewEncoder(w)
-	encoder.SetIndent("", "  ")
-	return encoder.Encode(result)
-}
-`,
-		"projects/aurora/.git/HEAD":                "ref: refs/heads/main\n",
-		"projects/aurora/.git/config":              "[core]\n\trepositoryformatversion = 0\n",
-		"projects/aurora/.github/workflows/ci.yml": "name: CI\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: go test ./...\n",
-		"projects/atlas/README.md":                 "Atlas is an archived prototype.\n\nSee ../aurora for the active project.\n",
-		"projects/atlas/notes.md":                  "Ideas:\n\n- index files by content\n- compare directory trees\n- export a compact report\n",
-		"downloads/notes.txt":                      "Downloaded files are kept here until reviewed.\n",
-		"logs/build.log":                           "2026-11-30T14:01:02Z build started\n2026-11-30T14:01:07Z tests passed\n",
-		"logs/debug.log":                           "2026-11-30T14:03:11Z cache warm\n2026-11-30T14:03:12Z index ready\n",
-		"notes.old":                                "Old notes that were replaced.\n",
-		"report-final.bak":                         "Backup of the final report.\n",
-		"~$budget.xlsx":                            "temporary lock file\n",
-		".DS_Store":                                "macOS metadata placeholder\n",
-		"Thumbs.db":                                "Windows thumbnail cache placeholder\n",
-		"empty/placeholder":                        "",
-		"cache/node_modules/left-pad/index.js":     "module.exports = function leftPad() {};\n",
+		"downloads/notes.txt":                  "Downloaded files are kept here until reviewed.\n",
+		"logs/build.log":                       "2026-11-30T14:01:02Z build started\n2026-11-30T14:01:07Z tests passed\n",
+		"logs/debug.log":                       "2026-11-30T14:03:11Z cache warm\n2026-11-30T14:03:12Z index ready\n",
+		"notes.old":                            "Old notes that were replaced.\n",
+		"report-final.bak":                     "Backup of the final report.\n",
+		"~$budget.xlsx":                        "temporary lock file\n",
+		".DS_Store":                            "macOS metadata placeholder\n",
+		"Thumbs.db":                            "Windows thumbnail cache placeholder\n",
+		"empty/placeholder":                    "",
+		"cache/node_modules/left-pad/index.js": "module.exports = function leftPad() {};\n",
 		"cache/node_modules/left-pad/package.json": "{\"name\":\"left-pad\",\"version\":\"1.3.0\"}\n",
 		"cache/node_modules/picocolors/index.js":   "module.exports = { bold: String, dim: String };\n",
 		"cache/__pycache__/scan.cpython-311.pyc":   "synthetic bytecode placeholder\n",
@@ -340,14 +134,10 @@ func JSON(w io.Writer, result scan.Result) error {
 	if err := d.image("photos/2024/winter.jpg", 1024, 768, 2); err != nil {
 		return err
 	}
-	if err := d.image("projects/aurora/assets/banner.png", 1200, 420, 3); err != nil {
-		return err
-	}
-
 	for _, pair := range [][2]string{
 		{"photos/2025/sunrise.jpg", "photos/archive/sunrise.jpg"},
 		{"photos/2025/harbor.jpg", "photos/archive/harbor.jpg"},
-		{"projects/aurora/main.go", "backups/aurora-main.go"},
+		{"projects/tigo/cmd/tigo/main.go", "backups/tigo-main.go"},
 		{"photos/2024/winter.jpg", "photos/archive/winter-copy.jpg"},
 	} {
 		if err := d.copy(pair[0], pair[1]); err != nil {
@@ -355,13 +145,13 @@ func JSON(w io.Writer, result scan.Result) error {
 		}
 	}
 
-	if err := d.writePadded("projects/aurora/bin/aurora.exe", 4_600_000, 0x7f); err != nil {
+	if err := d.writePadded("projects/tigo/bin/tigo.exe", 4_600_000, 0x7f); err != nil {
 		return err
 	}
-	if err := d.writePadded("downloads/atlas.zip", 1_200_000, 0x5a); err != nil {
+	if err := d.writePadded("downloads/tigo-release.zip", 1_200_000, 0x5a); err != nil {
 		return err
 	}
-	if err := d.copy("downloads/atlas.zip", "backups/atlas.zip"); err != nil {
+	if err := d.copy("downloads/tigo-release.zip", "backups/tigo-release.zip"); err != nil {
 		return err
 	}
 	if err := d.writePadded("downloads/installer.tmp", 180_000, 0x31); err != nil {
@@ -375,6 +165,104 @@ func JSON(w io.Writer, result scan.Result) error {
 		fmt.Fprintf(os.Stderr, "demo: skipping broken symlink: %v\n", err)
 	}
 	return nil
+}
+
+// fetchProject extracts a pinned GitHub tarball into rel and adds minimal git
+// metadata so the demo tree shows the repository role. Media generation needs
+// network access for this step.
+func (d *demo) fetchProject(rel, url string) error {
+	client := &http.Client{Timeout: 2 * time.Minute}
+	response, err := client.Get(url)
+	if err != nil {
+		return fmt.Errorf("download %s: %w (media generation needs network access)", url, err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("download %s: %s", url, response.Status)
+	}
+	uncompressed, err := gzip.NewReader(response.Body)
+	if err != nil {
+		return fmt.Errorf("read %s: %w", url, err)
+	}
+	defer func() { _ = uncompressed.Close() }()
+
+	reader := tar.NewReader(uncompressed)
+	root := ""
+	var total int64
+	for {
+		header, err := reader.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return fmt.Errorf("read %s: %w", url, err)
+		}
+		name := path.Clean(strings.TrimPrefix(header.Name, "./"))
+		parts := strings.SplitN(name, "/", 2)
+		if len(parts) < 2 || parts[0] == "." || parts[1] == "" {
+			continue
+		}
+		if root == "" {
+			root = parts[0]
+		}
+		if parts[0] != root {
+			continue
+		}
+		entry := path.Clean(parts[1])
+		if entry == "." || entry == ".." || strings.HasPrefix(entry, "../") {
+			continue
+		}
+		switch header.Typeflag {
+		case tar.TypeDir:
+			if err := d.mkdir(path.Join(rel, entry)); err != nil {
+				return err
+			}
+		case tar.TypeReg:
+			total += header.Size
+			if total > 64<<20 {
+				return fmt.Errorf("download %s: archive is too large", url)
+			}
+			mode := header.FileInfo().Mode().Perm()
+			if mode == 0 {
+				mode = 0o644
+			}
+			if err := d.writeStream(path.Join(rel, entry), reader, mode); err != nil {
+				return err
+			}
+		}
+	}
+	if root == "" {
+		return fmt.Errorf("download %s: empty archive", url)
+	}
+
+	for name, content := range map[string]string{
+		".git/HEAD":   "ref: refs/heads/master\n",
+		".git/config": "[core]\n\trepositoryformatversion = 0\n",
+	} {
+		if err := d.write(path.Join(rel, name), content, 0o644); err != nil {
+			return err
+		}
+	}
+	// A placeholder pack keeps the synthetic object directory non-empty, so the
+	// temp finder does not flag a demo artifact as an empty directory.
+	return d.writePadded(path.Join(rel, ".git/objects/pack/pack-demo.pack"), 1024, 0x33)
+}
+
+func (d *demo) writeStream(rel string, reader io.Reader, mode os.FileMode) error {
+	target := filepath.Join(d.root, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	file, err := os.OpenFile(target, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
+	if err != nil {
+		return err
+	}
+	_, copyErr := io.Copy(file, reader)
+	closeErr := file.Close()
+	if copyErr != nil {
+		return copyErr
+	}
+	return closeErr
 }
 
 func (d *demo) mkdir(rel string) error {
