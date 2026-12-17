@@ -164,5 +164,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   JSON schema, plus reproducible screenshot and demo-video scripts under
   `scripts/media`.
 
-[Unreleased]: https://github.com/MPCodeWriter21/digo-tui/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/MPCodeWriter21/digo-tui/releases/tag/v1.0.0
+[Unreleased]: https://github.com/MPCodeWriter21/digo/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/MPCodeWriter21/digo/releases/tag/v1.0.0

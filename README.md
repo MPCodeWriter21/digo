@@ -77,7 +77,7 @@ The light palette, for bright terminals:
 
 ## Demo
 
-[![Digo demo](docs/assets/digo-demo.gif)](https://github.com/MPCodeWriter21/digo-tui/releases/download/v1.0.0/digo-demo.mp4)
+[![Digo demo](docs/assets/digo-demo.gif)](https://github.com/MPCodeWriter21/digo/releases/download/v1.0.0/digo-demo.mp4)
 
 ## Install
 
@@ -88,7 +88,7 @@ go install github.com/MPCodeWriter21/digo-tui/cmd/digo@latest
 ```
 
 **From a release**: download the archive for your OS and architecture from the
-[releases page](https://github.com/MPCodeWriter21/digo-tui/releases), unpack
+[releases page](https://github.com/MPCodeWriter21/digo/releases), unpack
 it, and put `digo` on your `PATH`.
 
 Then run it:
