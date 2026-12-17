@@ -7,7 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/open"
+	"github.com/MPCodeWriter21/digo/internal/open"
 )
 
 // clipboardState holds the in-app copy or cut buffer.

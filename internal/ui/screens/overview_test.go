@@ -8,7 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/analyzer"
+	"github.com/MPCodeWriter21/digo/internal/analyzer"
 )
 
 func runOverview(t *testing.T, screen OverviewScreen) OverviewScreen {

@@ -12,10 +12,10 @@ import (
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
-	"github.com/MPCodeWriter21/digo-tui/internal/fileops"
-	"github.com/MPCodeWriter21/digo-tui/internal/platform"
-	"github.com/MPCodeWriter21/digo-tui/internal/trash"
+	"github.com/MPCodeWriter21/digo/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo/internal/fileops"
+	"github.com/MPCodeWriter21/digo/internal/platform"
+	"github.com/MPCodeWriter21/digo/internal/trash"
 )
 
 // mutationOperation is one planned or completed filesystem change.

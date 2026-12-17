@@ -14,17 +14,17 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/analyzer"
-	"github.com/MPCodeWriter21/digo-tui/internal/batch"
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
-	"github.com/MPCodeWriter21/digo-tui/internal/icons"
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
-	"github.com/MPCodeWriter21/digo-tui/internal/reveal"
-	"github.com/MPCodeWriter21/digo-tui/internal/trash"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/input"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
-	"github.com/MPCodeWriter21/digo-tui/internal/units"
+	"github.com/MPCodeWriter21/digo/internal/analyzer"
+	"github.com/MPCodeWriter21/digo/internal/batch"
+	"github.com/MPCodeWriter21/digo/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/icons"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/reveal"
+	"github.com/MPCodeWriter21/digo/internal/trash"
+	"github.com/MPCodeWriter21/digo/internal/ui/input"
+	"github.com/MPCodeWriter21/digo/internal/ui/overlay"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/units"
 )
 
 // DuplicateOptions configure the Duplicates screen.

@@ -15,9 +15,9 @@ import (
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/pelletier/go-toml/v2"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
-	"github.com/MPCodeWriter21/digo-tui/internal/platform"
+	"github.com/MPCodeWriter21/digo/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/platform"
 )
 
 const (

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/special"
+	"github.com/MPCodeWriter21/digo/internal/special"
 )
 
 // SortField selects the explorer ordering key.

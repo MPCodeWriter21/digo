@@ -84,7 +84,7 @@ The light palette, for bright terminals:
 **From source** (Go 1.27 or newer):
 
 ```bash
-go install github.com/MPCodeWriter21/digo-tui/cmd/digo@latest
+go install github.com/MPCodeWriter21/digo/cmd/digo@latest
 ```
 
 **From a release**: download the archive for your OS and architecture from the

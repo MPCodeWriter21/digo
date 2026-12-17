@@ -4,7 +4,7 @@ package main
 import (
 	"os"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/cli"
+	"github.com/MPCodeWriter21/digo/internal/cli"
 )
 
 func main() {

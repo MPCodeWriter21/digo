@@ -11,9 +11,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/analyzer"
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
-	"github.com/MPCodeWriter21/digo-tui/internal/config"
+	"github.com/MPCodeWriter21/digo/internal/analyzer"
+	"github.com/MPCodeWriter21/digo/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo/internal/config"
 )
 
 func TestParseRuleFlags(t *testing.T) {

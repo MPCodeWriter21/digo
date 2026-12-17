@@ -6,8 +6,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/screens"
+	"github.com/MPCodeWriter21/digo/internal/ui/overlay"
+	"github.com/MPCodeWriter21/digo/internal/ui/screens"
 )
 
 const (

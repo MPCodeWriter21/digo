@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/config"
-	"github.com/MPCodeWriter21/digo-tui/internal/open"
+	"github.com/MPCodeWriter21/digo/internal/config"
+	"github.com/MPCodeWriter21/digo/internal/open"
 )
 
 func runWithRunner(t *testing.T, runner open.Runner, args ...string) (int, string, string) {

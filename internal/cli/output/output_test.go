@@ -11,7 +11,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo/internal/cli/schema"
 )
 
 func fixedPrinter(out, errOut *bytes.Buffer, width int, jsonMode bool) *Printer {

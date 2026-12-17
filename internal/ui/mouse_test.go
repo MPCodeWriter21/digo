@@ -8,8 +8,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/screens"
+	"github.com/MPCodeWriter21/digo/internal/ui/overlay"
+	"github.com/MPCodeWriter21/digo/internal/ui/screens"
 )
 
 func mouseClick(x, y int) tea.MouseMsg {

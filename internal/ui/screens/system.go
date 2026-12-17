@@ -8,10 +8,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/info"
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
-	"github.com/MPCodeWriter21/digo-tui/internal/system"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/info"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/system"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
 )
 
 // SystemOptions configure the hardware inventory screen.

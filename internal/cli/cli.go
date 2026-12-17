@@ -13,11 +13,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	apppkg "github.com/MPCodeWriter21/digo-tui/internal/app"
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/output"
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
-	"github.com/MPCodeWriter21/digo-tui/internal/open"
-	"github.com/MPCodeWriter21/digo-tui/internal/version"
+	apppkg "github.com/MPCodeWriter21/digo/internal/app"
+	"github.com/MPCodeWriter21/digo/internal/cli/output"
+	"github.com/MPCodeWriter21/digo/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo/internal/open"
+	"github.com/MPCodeWriter21/digo/internal/version"
 )
 
 // App owns the command tree and the shared command state.

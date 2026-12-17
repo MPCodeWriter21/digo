@@ -8,9 +8,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/analyzer"
-	"github.com/MPCodeWriter21/digo-tui/internal/icons"
-	"github.com/MPCodeWriter21/digo-tui/internal/special"
+	"github.com/MPCodeWriter21/digo/internal/analyzer"
+	"github.com/MPCodeWriter21/digo/internal/icons"
+	"github.com/MPCodeWriter21/digo/internal/special"
 )
 
 func TestTempScanFlowAndDelete(t *testing.T) {

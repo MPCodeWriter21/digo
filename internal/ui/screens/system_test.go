@@ -8,7 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/system"
+	"github.com/MPCodeWriter21/digo/internal/system"
 )
 
 func testInventory() system.Inventory {

@@ -9,7 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/batch"
+	"github.com/MPCodeWriter21/digo/internal/batch"
 )
 
 func TestExplorerBatchRenameAndUndo(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/special"
+	"github.com/MPCodeWriter21/digo/internal/special"
 )
 
 // Glyphs use the nerd fonts private-use area. Each constant is one cell in a

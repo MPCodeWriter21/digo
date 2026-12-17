@@ -8,7 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/trash"
+	"github.com/MPCodeWriter21/digo/internal/trash"
 )
 
 var errDeleteSize = errors.New("permission denied")

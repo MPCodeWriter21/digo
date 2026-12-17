@@ -11,11 +11,11 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/icons"
-	"github.com/MPCodeWriter21/digo-tui/internal/search"
-	"github.com/MPCodeWriter21/digo-tui/internal/special"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/input"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/icons"
+	"github.com/MPCodeWriter21/digo/internal/search"
+	"github.com/MPCodeWriter21/digo/internal/special"
+	"github.com/MPCodeWriter21/digo/internal/ui/input"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
 )
 
 // promptKind identifies the open text prompt.

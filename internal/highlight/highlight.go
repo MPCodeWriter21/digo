@@ -11,7 +11,7 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
 )
 
 // Lines returns a colorized copy of lines and the detected language name. It

@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/dirsize"
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
-	"github.com/MPCodeWriter21/digo-tui/internal/special"
+	"github.com/MPCodeWriter21/digo/internal/dirsize"
+	"github.com/MPCodeWriter21/digo/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/special"
 )
 
 // OverviewProgress reports the shared progress of a full overview scan.

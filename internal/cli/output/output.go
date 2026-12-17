@@ -14,7 +14,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	xterm "github.com/charmbracelet/x/term"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo/internal/cli/schema"
 )
 
 const (

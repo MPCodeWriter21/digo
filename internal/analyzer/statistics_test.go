@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/filters"
 )
 
 func TestAnalyzeTypesAggregatesByExtension(t *testing.T) {

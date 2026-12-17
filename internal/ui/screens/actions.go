@@ -6,8 +6,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/ui/overlay"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
 )
 
 // Action is one clickable chip in a screen action bar.

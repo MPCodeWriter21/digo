@@ -12,13 +12,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
-	"github.com/MPCodeWriter21/digo-tui/internal/clipboard"
-	"github.com/MPCodeWriter21/digo-tui/internal/config"
-	"github.com/MPCodeWriter21/digo-tui/internal/info"
-	"github.com/MPCodeWriter21/digo-tui/internal/open"
-	"github.com/MPCodeWriter21/digo-tui/internal/reveal"
-	"github.com/MPCodeWriter21/digo-tui/internal/trash"
+	"github.com/MPCodeWriter21/digo/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo/internal/clipboard"
+	"github.com/MPCodeWriter21/digo/internal/config"
+	"github.com/MPCodeWriter21/digo/internal/info"
+	"github.com/MPCodeWriter21/digo/internal/open"
+	"github.com/MPCodeWriter21/digo/internal/reveal"
+	"github.com/MPCodeWriter21/digo/internal/trash"
 )
 
 func (a *App) newSystemCommands() []*cobra.Command {

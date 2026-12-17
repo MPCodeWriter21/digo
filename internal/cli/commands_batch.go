@@ -9,8 +9,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/batch"
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo/internal/batch"
+	"github.com/MPCodeWriter21/digo/internal/cli/schema"
 )
 
 func (a *App) newBatchCommands() []*cobra.Command {

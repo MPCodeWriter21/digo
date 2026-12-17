@@ -8,7 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/info"
+	"github.com/MPCodeWriter21/digo/internal/info"
 )
 
 func TestExplorerInfoPanelOpensAndCloses(t *testing.T) {

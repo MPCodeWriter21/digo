@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/units"
+	"github.com/MPCodeWriter21/digo/internal/units"
 )
 
 // GlobalFlags are the persistent flags shared by every CLI command.

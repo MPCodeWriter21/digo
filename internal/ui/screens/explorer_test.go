@@ -12,11 +12,11 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/explorer"
-	"github.com/MPCodeWriter21/digo-tui/internal/icons"
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
-	"github.com/MPCodeWriter21/digo-tui/internal/search"
-	"github.com/MPCodeWriter21/digo-tui/internal/special"
+	"github.com/MPCodeWriter21/digo/internal/explorer"
+	"github.com/MPCodeWriter21/digo/internal/icons"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/search"
+	"github.com/MPCodeWriter21/digo/internal/special"
 )
 
 func writeExplorerFile(t *testing.T, path, content string) {

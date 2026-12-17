@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/special"
+	"github.com/MPCodeWriter21/digo/internal/special"
 )
 
 func write(t *testing.T, path, content string) {

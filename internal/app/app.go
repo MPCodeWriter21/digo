@@ -10,15 +10,15 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/analyzer"
-	"github.com/MPCodeWriter21/digo-tui/internal/config"
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
-	"github.com/MPCodeWriter21/digo-tui/internal/platform"
-	"github.com/MPCodeWriter21/digo-tui/internal/terminal"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/screens"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
-	"github.com/MPCodeWriter21/digo-tui/internal/version"
+	"github.com/MPCodeWriter21/digo/internal/analyzer"
+	"github.com/MPCodeWriter21/digo/internal/config"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/platform"
+	"github.com/MPCodeWriter21/digo/internal/terminal"
+	"github.com/MPCodeWriter21/digo/internal/ui"
+	"github.com/MPCodeWriter21/digo/internal/ui/screens"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/version"
 )
 
 // Options are the CLI inputs that start the application.

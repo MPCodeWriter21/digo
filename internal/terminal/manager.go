@@ -18,7 +18,7 @@ import (
 	"charm.land/cvt"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/pty"
+	"github.com/MPCodeWriter21/digo/internal/pty"
 )
 
 const (

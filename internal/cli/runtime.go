@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/config"
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
-	"github.com/MPCodeWriter21/digo-tui/internal/platform"
+	"github.com/MPCodeWriter21/digo/internal/config"
+	"github.com/MPCodeWriter21/digo/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/platform"
 )
 
 // Runtime is the resolved configuration and scan defaults shared by commands.

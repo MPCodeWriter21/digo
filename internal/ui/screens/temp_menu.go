@@ -5,7 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
 )
 
 // tempContextMenu builds the right-click menu for the focused temp item or the

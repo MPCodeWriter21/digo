@@ -8,12 +8,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
-	"github.com/MPCodeWriter21/digo-tui/internal/config"
-	"github.com/MPCodeWriter21/digo-tui/internal/info"
-	"github.com/MPCodeWriter21/digo-tui/internal/platform"
-	"github.com/MPCodeWriter21/digo-tui/internal/system"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo/internal/config"
+	"github.com/MPCodeWriter21/digo/internal/info"
+	"github.com/MPCodeWriter21/digo/internal/platform"
+	"github.com/MPCodeWriter21/digo/internal/system"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
 )
 
 func (a *App) newMetadataCommands() []*cobra.Command {

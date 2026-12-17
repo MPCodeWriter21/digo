@@ -6,8 +6,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/overlay"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/ui/overlay"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
 )
 
 // ContextMenuItem is one command in a right-click context menu. Section starts

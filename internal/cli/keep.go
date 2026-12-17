@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/analyzer"
+	"github.com/MPCodeWriter21/digo/internal/analyzer"
 )
 
 // KeepPolicy selects which copy of each duplicate group to keep.

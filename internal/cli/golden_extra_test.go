@@ -3,7 +3,7 @@ package cli
 import (
 	"testing"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo/internal/cli/schema"
 )
 
 func TestGoldenList(t *testing.T) {

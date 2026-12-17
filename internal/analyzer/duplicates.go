@@ -18,7 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/filters"
 )
 
 // DuplicateStrategy selects how duplicate files are matched.

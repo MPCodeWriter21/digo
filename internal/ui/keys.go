@@ -1,8 +1,8 @@
 package ui
 
 import (
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/screens"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/ui/screens"
 )
 
 // globalHelp lists the router shortcuts from the effective keymap.

@@ -10,8 +10,8 @@ import (
 
 	"charm.land/cvt"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/pty"
-	"github.com/MPCodeWriter21/digo-tui/internal/pty/ptyfake"
+	"github.com/MPCodeWriter21/digo/internal/pty"
+	"github.com/MPCodeWriter21/digo/internal/pty/ptyfake"
 )
 
 // newTestManager builds a manager with a fake pty per session.

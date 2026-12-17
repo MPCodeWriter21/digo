@@ -6,7 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	pathclipboard "github.com/MPCodeWriter21/digo-tui/internal/clipboard"
+	pathclipboard "github.com/MPCodeWriter21/digo/internal/clipboard"
 )
 
 // copyDoneEvent reports the result of an asynchronous clipboard write.

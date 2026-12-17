@@ -1,6 +1,6 @@
 package screens
 
-import "github.com/MPCodeWriter21/digo-tui/internal/batch"
+import "github.com/MPCodeWriter21/digo/internal/batch"
 
 // batchOpKind names the operation an undo or redo touched.
 type batchOpKind int

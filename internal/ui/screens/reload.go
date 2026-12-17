@@ -1,9 +1,9 @@
 package screens
 
 import (
-	"github.com/MPCodeWriter21/digo-tui/internal/analyzer"
-	"github.com/MPCodeWriter21/digo-tui/internal/config"
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/analyzer"
+	"github.com/MPCodeWriter21/digo/internal/config"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
 )
 
 // ReloadedConfig carries the values a configuration reload can apply live.

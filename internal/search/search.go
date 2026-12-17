@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/explorer"
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/explorer"
+	"github.com/MPCodeWriter21/digo/internal/filters"
 )
 
 // Mode selects what a search examines.

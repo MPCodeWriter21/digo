@@ -8,10 +8,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/explorer"
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
-	"github.com/MPCodeWriter21/digo-tui/internal/info"
-	"github.com/MPCodeWriter21/digo-tui/internal/search"
+	"github.com/MPCodeWriter21/digo/internal/explorer"
+	"github.com/MPCodeWriter21/digo/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/info"
+	"github.com/MPCodeWriter21/digo/internal/search"
 )
 
 func (a *App) newListingCommands() []*cobra.Command {

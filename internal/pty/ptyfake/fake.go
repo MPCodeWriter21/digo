@@ -6,7 +6,7 @@ import (
 	"io"
 	"sync"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/pty"
+	"github.com/MPCodeWriter21/digo/internal/pty"
 )
 
 // Session is a fake pseudo-terminal. Output written with Emit is read back as

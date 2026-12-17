@@ -1,5 +1,5 @@
 BINARY ?= digo
-MODULE := github.com/MPCodeWriter21/digo-tui
+MODULE := github.com/MPCodeWriter21/digo
 GO ?= go
 ARGS ?=
 

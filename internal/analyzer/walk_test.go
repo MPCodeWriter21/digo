@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/filters"
 )
 
 func writeTestFile(t *testing.T, path, content string) {

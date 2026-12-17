@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/filters"
 )
 
 const sampleBody = "0123456789abcdefghij" // 20 bytes

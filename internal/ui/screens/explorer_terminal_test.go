@@ -9,10 +9,10 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
-	"github.com/MPCodeWriter21/digo-tui/internal/pty"
-	"github.com/MPCodeWriter21/digo-tui/internal/pty/ptyfake"
-	"github.com/MPCodeWriter21/digo-tui/internal/terminal"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/pty"
+	"github.com/MPCodeWriter21/digo/internal/pty/ptyfake"
+	"github.com/MPCodeWriter21/digo/internal/terminal"
 )
 
 // terminalExplorer builds an Explorer with a fake terminal manager.

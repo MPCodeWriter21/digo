@@ -3,9 +3,9 @@ package ui
 import (
 	"testing"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/config"
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/screens"
+	"github.com/MPCodeWriter21/digo/internal/config"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/ui/screens"
 )
 
 func TestSettingsReloadedAppliesKeysAndTheme(t *testing.T) {

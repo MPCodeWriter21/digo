@@ -7,12 +7,12 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
-	"github.com/MPCodeWriter21/digo-tui/internal/pty"
-	"github.com/MPCodeWriter21/digo-tui/internal/pty/ptyfake"
-	"github.com/MPCodeWriter21/digo-tui/internal/terminal"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/screens"
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/pty"
+	"github.com/MPCodeWriter21/digo/internal/pty/ptyfake"
+	"github.com/MPCodeWriter21/digo/internal/terminal"
+	"github.com/MPCodeWriter21/digo/internal/ui/screens"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
 )
 
 // terminalModel starts an Explorer with a fake shell attached.

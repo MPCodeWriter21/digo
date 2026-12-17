@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/batch"
+	"github.com/MPCodeWriter21/digo/internal/batch"
 )
 
 func TestRedoBatchResumesAfterPartialFailure(t *testing.T) {

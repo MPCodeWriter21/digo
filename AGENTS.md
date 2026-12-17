@@ -15,7 +15,7 @@ managing the files on a disk, written in Go. Version 1 ships:
 - **Safe deletion** — trash by default; permanent deletion behind explicit
   confirmation.
 
-The Go module is `github.com/MPCodeWriter21/digo-tui`; the binary is `digo`.
+The Go module is `github.com/MPCodeWriter21/digo`; the binary is `digo`.
 
 ## Stack
 

@@ -3,7 +3,7 @@ package screens
 import (
 	"strings"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/keymap"
+	"github.com/MPCodeWriter21/digo/internal/keymap"
 )
 
 // HelpBinding is one keyboard shortcut shown in the help popup and the docs.

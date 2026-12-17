@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/filters"
 )
 
 // PathError is a non-fatal error for one path. Scanning continues after it is

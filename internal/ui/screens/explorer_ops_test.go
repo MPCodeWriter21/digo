@@ -8,7 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/fileops"
+	"github.com/MPCodeWriter21/digo/internal/fileops"
 )
 
 func pressRune(t *testing.T, screen Screen, value rune) Screen {

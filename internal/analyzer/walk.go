@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/filters"
+	"github.com/MPCodeWriter21/digo/internal/filters"
 )
 
 const (

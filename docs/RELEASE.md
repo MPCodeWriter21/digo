@@ -53,10 +53,10 @@ by a fetch of `${GITHUB_REF}`. Keep that step when editing the workflows.
 
 ```bash
 # Install from source at the tag.
-go install github.com/MPCodeWriter21/digo-tui/cmd/digo@v1.0.0
+go install github.com/MPCodeWriter21/digo/cmd/digo@v1.0.1
 
 # Or download an archive for the platform and run it.
-tar -xzf digo_1.0.0_linux_amd64.tar.gz
+tar -xzf digo_1.0.1_linux_amd64.tar.gz
 ./digo --version
 ```
 

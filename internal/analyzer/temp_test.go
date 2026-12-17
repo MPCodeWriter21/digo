@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/special"
+	"github.com/MPCodeWriter21/digo/internal/special"
 )
 
 func runTempScan(t *testing.T, root string, options TempOptions) TempResult {

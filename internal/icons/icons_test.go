@@ -3,7 +3,7 @@ package icons
 import (
 	"testing"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/special"
+	"github.com/MPCodeWriter21/digo/internal/special"
 )
 
 func TestFileIcons(t *testing.T) {

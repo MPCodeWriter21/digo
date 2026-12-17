@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/ui/theme"
+	"github.com/MPCodeWriter21/digo/internal/ui/theme"
 )
 
 func TestCatalogOrder(t *testing.T) {

@@ -11,11 +11,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/analyzer"
-	"github.com/MPCodeWriter21/digo-tui/internal/cli/schema"
-	"github.com/MPCodeWriter21/digo-tui/internal/info"
-	"github.com/MPCodeWriter21/digo-tui/internal/special"
-	"github.com/MPCodeWriter21/digo-tui/internal/trash"
+	"github.com/MPCodeWriter21/digo/internal/analyzer"
+	"github.com/MPCodeWriter21/digo/internal/cli/schema"
+	"github.com/MPCodeWriter21/digo/internal/info"
+	"github.com/MPCodeWriter21/digo/internal/special"
+	"github.com/MPCodeWriter21/digo/internal/trash"
 )
 
 func (a *App) newAnalysisCommands() []*cobra.Command {

@@ -19,9 +19,9 @@ builds:
       - -trimpath
     ldflags:
       - -s -w -buildid=
-      - -X github.com/MPCodeWriter21/digo-tui/internal/version.Version={{ .Version }}
-      - -X github.com/MPCodeWriter21/digo-tui/internal/version.Commit={{ .ShortCommit }}
-      - -X github.com/MPCodeWriter21/digo-tui/internal/version.Date={{ .Date }}
+      - -X github.com/MPCodeWriter21/digo/internal/version.Version={{ .Version }}
+      - -X github.com/MPCodeWriter21/digo/internal/version.Commit={{ .ShortCommit }}
+      - -X github.com/MPCodeWriter21/digo/internal/version.Date={{ .Date }}
 
 archives:
   - id: default

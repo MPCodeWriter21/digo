@@ -1,4 +1,4 @@
-module github.com/MPCodeWriter21/digo-tui
+module github.com/MPCodeWriter21/digo
 
 go 1.27.3
 

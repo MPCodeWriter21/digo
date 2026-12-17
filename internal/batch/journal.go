@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/MPCodeWriter21/digo-tui/internal/platform"
+	"github.com/MPCodeWriter21/digo/internal/platform"
 )
 
 // DefaultJournalKeep is the number of undo journals kept on disk.
