@@ -1,6 +1,6 @@
 # Set up GoReleaser and publish v1.0.0 binaries
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 50
 - TAGS: release
 
